@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>t3f — community frontends for T3 Code (unofficial)</title>
+    <meta
+      name="description"
+      content="Browse and install community frontends for the T3 Code desktop app. Unofficial."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fcfcfc;
+        --fg: #1f1f1f;
+        --muted: #6f6f6f;
+        --faint: #a3a3a3;
+        --surface: #f3f3f3;
+        --card: #ffffff;
+        --line: #ebebeb;
+        --accent: #171717;
+        --accent-fg: #fafafa;
+        --shadow: 0 1px 1px rgb(0 0 0 / 3%), 0 4px 8px -2px rgb(0 0 0 / 4%), 0 16px 32px -12px rgb(0 0 0 / 10%);
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        letter-spacing: -0.006em;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111111;
+          --fg: #ededed;
+          --muted: #a0a0a0;
+          --faint: #6b6b6b;
+          --surface: rgb(255 255 255 / 4.5%);
+          --card: #191919;
+          --line: rgb(255 255 255 / 7%);
+          --accent: #ededed;
+          --accent-fg: #111111;
+          --shadow: 0 2px 6px rgb(0 0 0 / 40%), 0 20px 40px -16px rgb(0 0 0 / 80%);
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+      main { max-width: 1080px; margin: 0 auto; padding: 72px 24px 96px; }
+      a { color: inherit; }
+      header h1 { font-size: 2rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+      header h1 span { color: var(--muted); }
+      header p { color: var(--muted); max-width: 560px; line-height: 1.6; margin: 12px 0 0; }
+      .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 48px 0 20px; }
+      .sorts { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface); }
+      .sorts button {
+        font: inherit; font-size: 0.875rem; border: 0; background: transparent; color: var(--muted);
+        padding: 6px 12px; border-radius: 9px; cursor: pointer;
+        transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+      }
+      .sorts button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+      .sorts button:hover { color: var(--fg); }
+      input[type="search"] {
+        font: inherit; font-size: 0.875rem; width: 240px; padding: 8px 12px; border-radius: 10px;
+        border: 1px solid var(--line); background: transparent; color: var(--fg); outline: none;
+      }
+      input[type="search"]:focus, select:focus { border-color: var(--faint); }
+      .filters { display: flex; gap: 8px; }
+      select {
+        font: inherit; font-size: 0.875rem; padding: 8px 30px 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+        background: transparent; color: var(--fg); outline: none; appearance: none; cursor: pointer;
+        background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position: right 15px center, right 10px center; background-size: 5px 5px; background-repeat: no-repeat;
+      }
+      select option { background: var(--card); color: var(--fg); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+      .card {
+        display: flex; flex-direction: column; border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .grid.entering .card { animation: enter 320ms var(--ease-out) both; }
+      @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+      .preview { aspect-ratio: 16 / 10; background: var(--surface); display: grid; place-items: center; color: var(--faint); font-size: 0.8125rem; }
+      .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+      .title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .title h2 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
+      .author { color: var(--muted); font-size: 0.8125rem; }
+      .description { color: var(--muted); font-size: 0.9375rem; line-height: 1.6; margin: 0; flex: 1; }
+      .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .meta .ok { color: var(--fg); }
+      .meta .stale { color: var(--faint); }
+      .install {
+        display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 8px 8px 12px; border-radius: 10px;
+        background: var(--surface); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.75rem;
+      }
+      .install code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .install button {
+        font: inherit; font-family: inherit; border: 0; border-radius: 7px; padding: 4px 10px; cursor: pointer;
+        background: var(--accent); color: var(--accent-fg);
+        transition: transform 160ms var(--ease-out);
+      }
+      .install button:active { transform: scale(0.97); }
+      .empty { color: var(--muted); padding: 48px 0; text-align: center; }
+      footer { margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; line-height: 1.7; }
+      footer h3 { color: var(--fg); font-size: 0.875rem; font-weight: 600; margin: 0 0 6px; }
+      footer ol { padding-left: 18px; margin: 0 0 20px; }
+      footer code { font-size: 0.75rem; }
+      @media (prefers-reduced-motion: reduce) { .grid.entering .card { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Frontends <span>for T3 Code</span></h1>
+        <p>
+          Community redesigns of the T3 Code desktop app. Each one is rebuilt for every release, so it
+          matches the version you have installed. Switch back to the default any time.
+        </p>
+      </header>
+
+      <div class="toolbar">
+        <div class="sorts" role="group" aria-label="Sort frontends">
+          <button type="button" data-sort="downloads">Most downloads</button>
+          <button type="button" data-sort="new">New</button>
+          <button type="button" data-sort="updated">Recently updated</button>
+        </div>
+        <div class="filters">
+          <select aria-label="T3 Code version"><option value="">All versions</option></select>
+          <input type="search" placeholder="Search name, description, author" aria-label="Search frontends" />
+        </div>
+      </div>
+
+      <section class="grid entering" aria-live="polite"></section>
+
+      <footer>
+        <h3>Install</h3>
+        <ol>
+          <li>Quit T3 Code. You need a stable release of the desktop app, 0.1.16 or later.</li>
+          <li>Run the command on a card. It downloads the build for your version and checks it.</li>
+          <li>Open T3 Code. To switch back, run <code>npx t3f restore</code> or choose View → Restore Default Frontend.</li>
+        </ol>
+        <p>
+          <strong>Only install frontends you trust.</strong> A frontend runs with your desktop app's permissions: it can read your
+          conversations and run commands. Every frontend is a patch on T3 Code's source that you can read
+          <a href="https://github.com/HiteshRohira/t3-frontends">on GitHub</a>.
+        </p>
+        <p>
+          Unofficial. Not affiliated with, endorsed by, or maintained by T3 Tools, Inc. Frontends are unofficial
+          modifications based on the MIT-licensed T3 Code source code.
+        </p>
+      </footer>
+    </main>
+
+    <script type="module">
+      const grid = document.querySelector(".grid");
+      const search = document.querySelector('input[type="search"]');
+      const versionSelect = document.querySelector("select");
+      const sortButtons = [...document.querySelectorAll("[data-sort]")];
+      const number = new Intl.NumberFormat("en", { notation: "compact" });
+      const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+      const sorters = {
+        downloads: (a, b) => b.downloads - a.downloads,
+        new: (a, b) => Date.parse(b.added) - Date.parse(a.added),
+        updated: (a, b) => Date.parse(b.updated) - Date.parse(a.updated),
+      };
+
+      function ago(iso) {
+        const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+        if (days < 1) return "today";
+        if (days < 30) return relative.format(-days, "day");
+        return relative.format(-Math.round(days / 30), "month");
+      }
+
+      function element(tag, props = {}, children = []) {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      }
+
+      function card(frontend, catalog, index) {
+        const command = `npx t3f use ${frontend.name}`;
+        const preview = element("div", { className: "preview" }, [
+          frontend.preview
+            ? element("img", { src: frontend.preview, alt: `${frontend.title} preview`, loading: "lazy" })
+            : "No preview yet",
+        ]);
+        const current = catalog.latestVersion && frontend.builds.includes(catalog.latestVersion);
+        const copy = element("button", { type: "button", textContent: "Copy" });
+        copy.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(command);
+          copy.textContent = "Copied";
+          setTimeout(() => (copy.textContent = "Copy"), 1400);
+        });
+        const node = element("article", { className: "card" }, [
+          preview,
+          element("div", { className: "body" }, [
+            element("div", { className: "title" }, [
+              element("h2", { textContent: frontend.title }),
+              frontend.author ? element("span", { className: "author", textContent: `by ${frontend.author}` }) : "",
+            ]),
+            element("p", { className: "description", textContent: frontend.description }),
+            element("div", { className: "meta" }, [
+              element("span", { textContent: `${number.format(frontend.downloads)} downloads` }),
+              element("span", { textContent: `Updated ${ago(frontend.updated)}` }),
+              element("span", {
+                className: current ? "ok" : "stale",
+                textContent: current ? "✓ Latest T3 Code" : frontend.builds[0] ? `Up to ${frontend.builds[0]}` : "No builds yet",
+              }),
+            ]),
+            element("div", { className: "install" }, [element("code", { textContent: command }), copy]),
+          ]),
+        ]);
+        node.style.animationDelay = `${Math.min(index, 8) * 40}ms`;
+        return node;
+      }
+
+      function render(catalog) {
+        const params = new URLSearchParams(location.search);
+        const sort = sorters[params.get("sort")] ? params.get("sort") : "downloads";
+        for (const button of sortButtons) button.setAttribute("aria-pressed", String(button.dataset.sort === sort));
+        const query = search.value.trim().toLowerCase();
+        const version = versionSelect.value;
+        const list = catalog.frontends
+          .filter((f) => !version || f.builds.includes(version))
+          .filter((f) => !query || `${f.name} ${f.title} ${f.description} ${f.author ?? ""}`.toLowerCase().includes(query))
+          .sort(sorters[sort]);
+        grid.replaceChildren(
+          ...(list.length
+            ? list.map((frontend, index) => card(frontend, catalog, index))
+            : [element("p", { className: "empty", textContent: "No frontends match. Try another version or search." })]),
+        );
+      }
+
+      const catalog = await fetch("catalog.json").then((response) => response.json());
+      for (const button of sortButtons) {
+        button.addEventListener("click", () => {
+          const params = new URLSearchParams(location.search);
+          params.set("sort", button.dataset.sort);
+          history.replaceState(null, "", `?${params}`);
+          render(catalog);
+        });
+      }
+      const versions = [...new Set(catalog.frontends.flatMap((f) => f.builds))].sort((a, b) =>
+        b.localeCompare(a, "en", { numeric: true }),
+      );
+      versionSelect.append(...versions.map((v) => element("option", { value: v, textContent: `T3 Code ${v}` })));
+      versionSelect.hidden = versions.length === 0;
+      versionSelect.addEventListener("change", () => render(catalog));
+      search.addEventListener("input", () => render(catalog));
+      render(catalog);
+      // Only the first paint animates in; re-sorting and searching should feel instant.
+      setTimeout(() => grid.classList.remove("entering"), 700);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "t3f",
+  "version": "0.1.0",
+  "description": "Install community frontends into the T3 Code desktop app (unofficial)",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://t3f.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HiteshRohira/t3-frontends.git"
+  },
+  "bin": {
+    "t3f": "cli/t3f.mjs"
+  },
+  "files": [
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "release": "node scripts/release.mjs"
+  }
+}

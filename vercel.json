@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "site",
+  "functions": {
+    "api/catalog.js": { "includeFiles": "frontends/*/frontend.json" }
+  },
+  "rewrites": [{ "source": "/catalog.json", "destination": "/api/catalog" }],
+  "redirects": [
+    {
+      "source": "/r/:tag/:file",
+      "destination": "https://github.com/HiteshRohira/t3-frontends/releases/download/:tag/:file",
+      "permanent": false
+    }
+  ]
+}
