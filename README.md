@@ -5,8 +5,8 @@ Swap the frontend of your [T3 Code](https://github.com/pingdotgg/t3code) desktop
 **Unofficial.** This project is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. Its frontends are unofficial modifications based on the MIT-licensed T3 Code source code.
 
 ```sh
-npx t3f list
-npx t3f use quiet
+npx github:HiteshRohira/t3-frontends list
+npx github:HiteshRohira/t3-frontends use quiet
 ```
 
 Quit T3 Code first, then open it again once the command finishes.

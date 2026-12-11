@@ -89,7 +89,7 @@
         display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 8px 8px 12px; border-radius: 10px;
         background: var(--surface); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.75rem;
       }
-      .install code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .install code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
       .install button {
         font: inherit; font-family: inherit; border: 0; border-radius: 7px; padding: 4px 10px; cursor: pointer;
         background: var(--accent); color: var(--accent-fg);
@@ -133,7 +133,7 @@
         <ol>
           <li>Quit T3 Code. You need a stable release of the desktop app, 0.1.16 or later.</li>
           <li>Run the command on a card. It downloads the build for your version and checks it.</li>
-          <li>Open T3 Code. To switch back, run <code>npx t3f restore</code> or choose View → Restore Default Frontend.</li>
+          <li>Open T3 Code. To switch back, run <code>npx github:HiteshRohira/t3-frontends restore</code> or choose View → Restore Default Frontend.</li>
         </ol>
         <p>
           <strong>Only install frontends you trust.</strong> A frontend runs with your desktop app's permissions: it can read your
@@ -175,7 +175,7 @@
       }
 
       function card(frontend, catalog, index) {
-        const command = `npx t3f use ${frontend.name}`;
+        const command = `npx github:HiteshRohira/t3-frontends use ${frontend.name}`;
         const preview = element("div", { className: "preview" }, [
           frontend.preview
             ? element("img", { src: frontend.preview, alt: `${frontend.title} preview`, loading: "lazy" })

@@ -13,14 +13,18 @@ const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 // The first stable desktop release that can load a custom frontend.
 const MINIMUM_VERSION = [0, 1, 16];
 
+const RUN = "npx github:HiteshRohira/t3-frontends";
+
 const HELP = `t3f — community frontends for the T3 Code desktop app (unofficial)
 
-Usage
-  t3f list            Frontends built for your installed version
-  t3f use <name>      Download, verify and switch to a frontend
-  t3f update          Re-install your frontend after T3 Code updates
-  t3f status          Show your version and the frontend in use
-  t3f restore         Switch back to the default frontend
+Usage: ${RUN} <command>
+
+Commands
+  list            Frontends built for your installed version
+  use <name>      Download, verify and switch to a frontend
+  update          Re-install your frontend after T3 Code updates
+  status          Show your version and the frontend in use
+  restore         Switch back to the default frontend
 
 Options
   --version <v>       T3 Code version to target (default: the last version you started)
@@ -148,7 +152,7 @@ async function loadIndex(options, version) {
     );
   }
   const index = JSON.parse(raw.toString("utf8"));
-  if (index.schema !== 1) throw new CliError("This build index needs a newer t3f. Run it with npx t3f@latest.");
+  if (index.schema !== 1) throw new CliError("This build index needs a newer t3f. Run it again to fetch the latest version.");
   return { index, source };
 }
 
@@ -243,19 +247,19 @@ function prune(name, keepVersion) {
 }
 
 async function commandUse(name, options) {
-  if (!name) throw new CliError("Name a frontend, e.g. `t3f use quiet`.");
+  if (!name) throw new CliError(`Name a frontend, e.g. \`${RUN} use quiet\`.`);
   guardAppClosed(options.force);
   const { directory, version, entry } = await install(name, options);
   activate(directory);
   prune(name, version);
   console.log(`\n✓ ${entry.title ?? name} is set. Open T3 Code to use it.`);
-  console.log("  Switch back any time with `t3f restore` or View → Restore Default Frontend.");
+  console.log(`  Switch back any time with \`${RUN} restore\` or View → Restore Default Frontend.`);
 }
 
 async function commandUpdate(options) {
   const current = safeCurrentFrontend();
   if (!current?.name) {
-    throw new CliError("No frontend installed by t3f is in use. Run `t3f use <name>`.");
+    throw new CliError(`No frontend installed by t3f is in use. Run \`${RUN} use <name>\`.`);
   }
   const version = installedVersion(options.version);
   if (current.version === version) {
@@ -276,7 +280,7 @@ async function commandList(options) {
     console.log(`  ${name.padEnd(14)} ${entry.title ?? ""}${inUse}${state}`);
     if (entry.description) console.log(`  ${"".padEnd(14)} ${entry.description}`);
   }
-  console.log("\nInstall one with `t3f use <name>`.");
+  console.log(`\nInstall one with \`${RUN} use <name>\`.`);
 }
 
 function commandStatus(options) {
@@ -292,7 +296,7 @@ function commandStatus(options) {
   }
   console.log(`Frontend: ${current.name ?? current.directory}`);
   if (current.version && current.version !== version) {
-    console.log(`  Built for ${current.version}, not ${version}. Run \`t3f update\`.`);
+    console.log(`  Built for ${current.version}, not ${version}. Run \`${RUN} update\`.`);
   }
 }
 
