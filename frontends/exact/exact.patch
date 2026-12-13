@@ -48,10 +48,10 @@ index 7e908ea5122e5bc7f7f5bb5b200c9abc94ae0477..cc5083a4ee416950588e0be6f8be89d2
            : shouldRecede
 diff --git a/apps/web/src/exact.css b/apps/web/src/exact.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1225b32b9
+index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a144c910284
 --- /dev/null
 +++ b/apps/web/src/exact.css
-@@ -0,0 +1,772 @@
+@@ -0,0 +1,807 @@
 +/*
 + * Exact — a T3 Code frontend after Jakub Krehel's interface skills
 + * (https://github.com/jakubkrehel/skills).
@@ -421,7 +421,8 @@ index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1
 +  background-color: var(--sidebar);
 +}
 +
-+[data-app-sidebar] [data-slot="sidebar-container"] {
++[data-slot="sidebar-container"] {
++  border-width: 0 !important;
 +  border-color: transparent !important;
 +}
 +
@@ -429,7 +430,7 @@ index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1
 +  [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"] {
 +    margin-block: var(--exact-gutter);
 +    margin-inline-end: var(--exact-gutter);
-+    border: 1px solid transparent;
++    border-width: 0;
 +    border-radius: var(--exact-canvas-radius);
 +    background-color: var(--background);
 +    box-shadow: var(--exact-shadow-sm);
@@ -526,11 +527,17 @@ index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1
 + * ------------------------------------------------------------------------------------------ */
 +
 +.dropdown-glass {
++  border-width: 0 !important;
 +  border-color: transparent !important;
 +  box-shadow: var(--exact-shadow-lg) !important;
 +}
 +
++.dropdown-glass:not([data-thread-details-card]):not([data-slot="tooltip-popup"]) {
++  border-radius: var(--exact-popup-radius) !important;
++}
++
 +.dialog-glass {
++  border-width: 0 !important;
 +  border-color: transparent !important;
 +  box-shadow: var(--exact-shadow-xl) !important;
 +}
@@ -542,7 +549,21 @@ index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1
 +
 +:is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="select-popup"],
 +    [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"])::before {
-+  border-radius: calc(var(--exact-popup-radius) - 1px) !important;
++  border-radius: var(--exact-popup-radius) !important;
++  box-shadow: none !important;
++}
++
++/* Search inputs inside combobox and menu popups keep a quiet neutral divider on focus. */
++:is([data-slot="combobox-popup"], [data-slot="menu-popup"]) label > div:focus-within {
++  border-bottom-color: var(--input) !important;
++}
++
++@media (forced-colors: active) {
++  [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"],
++  .dropdown-glass,
++  .dialog-glass {
++    border: 1px solid CanvasText !important;
++  }
 +}
 +
 +:is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"],
@@ -598,12 +619,26 @@ index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1
 +  --chat-composer-glass-surface: var(--card);
 +}
 +
-+[data-slot="composer-host"],
++[data-slot="composer-shell"]::before,
++[data-slot="composer-host"]::before,
 +[data-chat-composer-main-surface="true"] {
 +  border-radius: var(--exact-composer-radius) !important;
 +}
 +
-+[data-slot="composer-host"] {
++[data-slot="composer-shell"]:not(:has([data-composer-banner-surface="attached"])) > [data-slot="composer-host"] {
++  border-radius: var(--exact-composer-radius) !important;
++  box-shadow: var(--exact-shadow-md) !important;
++  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out);
++}
++
++/* When a status or approval banner attaches above the composer, move elevation onto the
++   main composer surface so the outer host doesn't draw a ghost box around the banner. */
++[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) > [data-slot="composer-host"] {
++  border-radius: 0 !important;
++  box-shadow: none !important;
++}
++
++[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) [data-chat-composer-main-surface="true"] {
 +  box-shadow: var(--exact-shadow-md) !important;
 +  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out);
 +}
