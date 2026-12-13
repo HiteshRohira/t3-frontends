@@ -35,7 +35,7 @@ function run(command, args, cwd = repoRoot) {
 }
 
 const checkout = path.join(path.dirname(clone), `t3code-release-${version}`);
-run("git", ["-C", clone, "fetch", "--tags", "--quiet", "origin"]);
+run("git", ["-C", clone, "fetch", "--tags", "--quiet", "--all"]);
 run("git", ["-C", clone, "worktree", "add", "--detach", checkout, tag]);
 try {
   run("node", [

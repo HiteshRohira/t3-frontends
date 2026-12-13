@@ -1,0 +1,872 @@
+diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
+index 50a664fea336e2844bbda8ca9b2330edd9c0ce75..842e7f9ca2a6ea261c4a40e1780762c4150a8ecb 100644
+--- a/apps/web/src/appearanceFonts.ts
++++ b/apps/web/src/appearanceFonts.ts
+@@ -11,7 +11,7 @@ import {
+ } from "@t3tools/contracts";
+ 
+ export const DEFAULT_SANS_FONT_STACK =
+-  '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
++  '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+ 
+ // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
+ export const DEFAULT_CODE_FONT_STACK =
+diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+index 552c325fd179a035f33926db5bb57620aba58a42..128e90edb465efb40d28de60466fa92b74d96996 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+@@ -61,7 +61,7 @@ export function SidebarThreadHeader({
+ 
+   return (
+     <div className="isolate flex items-center gap-1">
+-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
++      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-sidebar-row-selected px-2.5 py-1.5 text-sm text-sidebar-muted-foreground shadow-(--exact-shadow-xs) transition-[box-shadow,color] duration-150 ease-out hover:text-sidebar-foreground focus-within:text-sidebar-foreground focus-within:shadow-[var(--exact-shadow-xs),0_0_0_3px_var(--exact-accent-wash)]">
+         <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+         <SidebarInput
+           ref={searchInputRef}
+diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+index 7e908ea5122e5bc7f7f5bb5b200c9abc94ae0477..cc5083a4ee416950588e0be6f8be89d2d407ec70 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+@@ -1177,14 +1177,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+   };
+ 
+   const rowSurfaceClassName = cn(
+-    "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
++    "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-lg text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+     variantAction === "unsettle" &&
+       !props.isActive &&
+       "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
+     props.isActive
+-      ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
++      ? "bg-sidebar-row-selected text-sidebar-foreground shadow-(--exact-shadow-xs) forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
+       : isSelected || props.sweepAction !== null
+-        ? "bg-sidebar-row-selected text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70"
++        ? "bg-sidebar-row-active text-sidebar-foreground"
+         : hasUnsentDraft
+           ? cn(draftSurfaceClassName, "text-sidebar-foreground")
+           : shouldRecede
+diff --git a/apps/web/src/exact.css b/apps/web/src/exact.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..423ad58a737533e08a3ca28638e30ba1225b32b9
+--- /dev/null
++++ b/apps/web/src/exact.css
+@@ -0,0 +1,772 @@
++/*
++ * Exact — a T3 Code frontend after Jakub Krehel's interface skills
++ * (https://github.com/jakubkrehel/skills).
++ *
++ * The rules this file follows, in the skills' own terms:
++ *   colors      One warm neutral ramp, one accent ramp, only the status hues the app
++ *               renders. OKLCH throughout. Every pair below was measured, not estimated.
++ *   ui          Shadows for elevation, borders for structure. Outer radius = inner radius
++ *               + padding. Icons at a 1.5px stroke to match 400–500 text.
++ *   layout      Group with space, not lines. Content bleeds, controls float.
++ *   typography  Inter with its optical sizes, unitless line-heights by role, tracking by
++ *               size, tabular numbers where values change, balanced headings.
++ *   motion      Frequency decides motion. Duration follows size. Exits shorter than
++ *               enters. Scale from the trigger. Press to 0.96. Reduced motion respected.
++ *
++ * Loaded after index.css. Built-in theme presets (html[data-theme-id]) keep their own
++ * palettes: they outrank the tokens here, and the structure below still applies.
++ */
++
++/* ------------------------------------------------------------------------------------------
++ * 1. Tokens
++ * ------------------------------------------------------------------------------------------ */
++
++:root {
++  /* Neutral ramp, hue 75 (warm paper), steps tighter at the light end. */
++  --exact-n-0: oklch(1 0 0);
++  --exact-n-25: oklch(0.993 0.002 75);
++  --exact-n-50: oklch(0.978 0.003 75);
++  --exact-n-75: oklch(0.962 0.004 75);
++  --exact-n-100: oklch(0.945 0.005 75);
++  --exact-n-150: oklch(0.925 0.006 75);
++  --exact-n-200: oklch(0.9 0.007 75);
++  --exact-n-300: oklch(0.85 0.008 75);
++  --exact-n-400: oklch(0.72 0.009 75);
++  --exact-n-500: oklch(0.6 0.009 75);
++  --exact-n-600: oklch(0.52 0.009 75);
++  --exact-n-700: oklch(0.42 0.008 75);
++  --exact-n-800: oklch(0.31 0.007 75);
++  --exact-n-900: oklch(0.21 0.006 75);
++
++  /* Accent ramp, hue 55 (signal orange). The solid carries an ink glyph in both
++     appearances: #1d140d on #f68c36 measures 7.51:1. accent-text on n-25 measures 5.49:1. */
++  --exact-accent-solid: oklch(0.74 0.16 55);
++  --exact-accent-solid-hover: oklch(0.71 0.165 53);
++  --exact-accent-ink: oklch(0.2 0.02 55);
++  --exact-accent-text: oklch(0.53 0.15 48);
++  --exact-accent-edge: oklch(0.52 0.15 50 / 0.42);
++  --exact-accent-wash: oklch(0.74 0.16 55 / 0.14);
++
++  /* Status hues, each at least 15° from the accent: error 25, warning 85, success 155,
++     info 250. White on the error fill measures 5.15:1. */
++  --exact-error: oklch(0.56 0.2 25);
++  --exact-error-text: oklch(0.54 0.19 25);
++  --exact-warning: oklch(0.78 0.15 85);
++  --exact-warning-text: oklch(0.52 0.11 80);
++  --exact-success: oklch(0.66 0.15 155);
++  --exact-success-text: oklch(0.5 0.12 155);
++  --exact-info: oklch(0.6 0.16 250);
++  --exact-info-text: oklch(0.5 0.16 252);
++
++  /* Elevation. One ring plus soft drops, all from a warm near-black so shadows read as
++     depth, not as gray fringes. */
++  --exact-shadow-color: 0.2 0.01 75;
++  --exact-ring: 0 0 0 1px oklch(var(--exact-shadow-color) / 0.075);
++  --exact-shadow-xs: var(--exact-ring), 0 1px 2px -1px oklch(var(--exact-shadow-color) / 0.08),
++    0 1px 1px oklch(var(--exact-shadow-color) / 0.03);
++  --exact-shadow-sm: var(--exact-ring), 0 1px 2px -1px oklch(var(--exact-shadow-color) / 0.08),
++    0 2px 4px oklch(var(--exact-shadow-color) / 0.04);
++  --exact-shadow-md: var(--exact-ring), 0 2px 4px -2px oklch(var(--exact-shadow-color) / 0.08),
++    0 6px 14px -4px oklch(var(--exact-shadow-color) / 0.08);
++  --exact-shadow-lg: 0 0 0 1px oklch(var(--exact-shadow-color) / 0.08),
++    0 2px 4px -1px oklch(var(--exact-shadow-color) / 0.06),
++    0 10px 20px -6px oklch(var(--exact-shadow-color) / 0.1),
++    0 24px 40px -12px oklch(var(--exact-shadow-color) / 0.1);
++  --exact-shadow-xl: 0 0 0 1px oklch(var(--exact-shadow-color) / 0.08),
++    0 4px 8px -2px oklch(var(--exact-shadow-color) / 0.06),
++    0 24px 48px -12px oklch(var(--exact-shadow-color) / 0.2);
++  --exact-highlight: inset 0 0 0 0 transparent;
++
++  /* Geometry. The canvas sits 8px in from the window, so its 12px radius nests inside a
++     ~20px window corner. Menus: 6px items + 4px padding = 10px popup. */
++  --exact-gutter: 8px;
++  --exact-canvas-radius: 12px;
++  --exact-popup-padding: 4px;
++  --exact-item-radius: 6px;
++  --exact-popup-radius: calc(var(--exact-item-radius) + var(--exact-popup-padding));
++  --exact-composer-radius: 20px;
++  --exact-dialog-radius: 16px;
++
++  /* Motion. */
++  --exact-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
++  --exact-ease-spring: cubic-bezier(0.2, 0, 0, 1);
++  --exact-dur-small: 150ms;
++  --exact-dur-menu: 250ms;
++  --exact-dur-panel: 350ms;
++  --exact-dur-drawer: 450ms;
++  --exact-dur-exit: 150ms;
++
++  /* Washes and hairlines differ by appearance; the role mapping below reads these. */
++  --exact-wash-hover: oklch(0.2 0.01 75 / 0.045);
++  --exact-wash-active: oklch(0.2 0.01 75 / 0.07);
++  --exact-fill-accent: var(--exact-n-100);
++  --exact-fill-secondary: var(--exact-n-75);
++  --exact-fill-muted: var(--exact-n-50);
++  --exact-hairline: var(--exact-n-200);
++  --exact-input-edge: var(--exact-n-300);
++  --exact-message: var(--exact-n-75);
++  --exact-code: var(--exact-n-50);
++  --exact-error-surface: oklch(0.56 0.2 25 / 0.07);
++  --exact-warning-surface: oklch(0.78 0.15 85 / 0.12);
++  --exact-scroll-thumb: var(--exact-n-300);
++  --exact-scroll-thumb-hover: var(--exact-n-400);
++}
++
++:root.dark {
++  --exact-n-0: oklch(0.235 0.005 75);
++  --exact-n-25: oklch(0.185 0.004 75);
++  --exact-n-50: oklch(0.205 0.005 75);
++  --exact-n-75: oklch(0.15 0.004 75);
++  --exact-n-100: oklch(0.255 0.005 75);
++  --exact-n-150: oklch(0.285 0.006 75);
++  --exact-n-200: oklch(0.31 0.006 75);
++  --exact-n-300: oklch(0.37 0.007 75);
++  --exact-n-400: oklch(0.5 0.008 75);
++  --exact-n-500: oklch(0.6 0.009 75);
++  --exact-n-600: oklch(0.7 0.009 75);
++  --exact-n-700: oklch(0.8 0.008 75);
++  --exact-n-800: oklch(0.88 0.006 75);
++  --exact-n-900: oklch(0.95 0.004 75);
++
++  /* Lower chroma than the light solid, so the fill doesn't glow on charcoal. Ink on it
++     measures 8.12:1; accent-text on n-25 measures 9.31:1. */
++  --exact-accent-solid: oklch(0.76 0.155 58);
++  --exact-accent-solid-hover: oklch(0.79 0.15 60);
++  --exact-accent-text: oklch(0.8 0.13 60);
++  --exact-accent-edge: oklch(0.86 0.1 62 / 0.4);
++  --exact-accent-wash: oklch(0.76 0.155 58 / 0.16);
++  --exact-error: oklch(0.62 0.19 25);
++  --exact-error-text: oklch(0.72 0.15 25);
++  --exact-warning-text: oklch(0.82 0.12 85);
++  --exact-success-text: oklch(0.76 0.13 155);
++  --exact-info-text: oklch(0.74 0.12 250);
++
++  --exact-shadow-color: 0 0 0;
++  --exact-ring: 0 0 0 1px oklch(1 0 0 / 0.075);
++  --exact-highlight: inset 0 1px 0 oklch(1 0 0 / 0.045);
++  --exact-shadow-xs: var(--exact-ring), var(--exact-highlight), 0 1px 2px oklch(0 0 0 / 0.3);
++  --exact-shadow-sm: var(--exact-ring), var(--exact-highlight), 0 1px 2px oklch(0 0 0 / 0.3),
++    0 2px 6px oklch(0 0 0 / 0.2);
++  --exact-shadow-md: var(--exact-ring), var(--exact-highlight), 0 2px 4px oklch(0 0 0 / 0.3),
++    0 8px 18px -4px oklch(0 0 0 / 0.35);
++  --exact-shadow-lg: 0 0 0 1px oklch(1 0 0 / 0.09), var(--exact-highlight),
++    0 2px 4px oklch(0 0 0 / 0.3), 0 12px 24px -6px oklch(0 0 0 / 0.45),
++    0 28px 48px -12px oklch(0 0 0 / 0.4);
++  --exact-shadow-xl: 0 0 0 1px oklch(1 0 0 / 0.09), var(--exact-highlight),
++    0 4px 8px oklch(0 0 0 / 0.3), 0 28px 56px -12px oklch(0 0 0 / 0.6);
++
++  --exact-wash-hover: oklch(1 0 0 / 0.045);
++  --exact-wash-active: oklch(1 0 0 / 0.075);
++  --exact-fill-accent: oklch(1 0 0 / 0.06);
++  --exact-fill-secondary: oklch(1 0 0 / 0.05);
++  --exact-fill-muted: oklch(1 0 0 / 0.035);
++  --exact-hairline: oklch(1 0 0 / 0.08);
++  --exact-input-edge: oklch(1 0 0 / 0.13);
++  --exact-message: var(--exact-n-100);
++  --exact-code: oklch(0.16 0.004 75);
++  --exact-error-surface: oklch(0.62 0.19 25 / 0.14);
++  --exact-warning-surface: oklch(0.78 0.15 85 / 0.14);
++  --exact-scroll-thumb: oklch(1 0 0 / 0.2);
++  --exact-scroll-thumb-hover: oklch(1 0 0 / 0.3);
++}
++
++/* The app's semantic roles, mapped once for both appearances. The selector pair matches the
++   specificity of index.css's dark block, and loads after it. */
++:root:not(.dark),
++:root.dark {
++  color-scheme: light;
++  --radius: 0.5rem;
++  --control-radius: 0.5rem;
++  --background: var(--exact-n-25);
++  --app-chrome-background: var(--exact-n-75);
++  --surface-raised: var(--exact-n-0);
++  --foreground: var(--exact-n-900);
++  --card: var(--exact-n-0);
++  --card-foreground: var(--exact-n-900);
++  --popover: var(--exact-n-0);
++  --popover-foreground: var(--exact-n-900);
++  --primary: var(--exact-accent-solid);
++  --primary-foreground: var(--exact-accent-ink);
++  --secondary: var(--exact-fill-secondary);
++  --secondary-foreground: var(--exact-n-800);
++  --muted: var(--exact-fill-muted);
++  --muted-foreground: var(--exact-n-600);
++  --placeholder: var(--exact-n-500);
++  --secondary-label: var(--exact-n-600);
++  --icon-muted: var(--exact-n-500);
++  --message-surface: var(--exact-message);
++  --message-foreground: var(--exact-n-900);
++  --message-action: var(--exact-accent-solid);
++  --message-action-foreground: var(--exact-accent-ink);
++  --message-action-hover: var(--exact-accent-solid-hover);
++  --accent: var(--exact-fill-accent);
++  --accent-foreground: var(--exact-n-900);
++  --error: var(--exact-error);
++  --error-foreground: var(--exact-error-text);
++  --tool-error-icon: var(--exact-error);
++  --error-surface: var(--exact-error-surface);
++  --destructive: var(--exact-error);
++  --destructive-foreground: var(--exact-error-text);
++  --border: var(--exact-hairline);
++  --input: var(--exact-input-edge);
++  --ring: var(--exact-accent-text);
++  --info: var(--exact-info);
++  --info-foreground: var(--exact-info-text);
++  --success: var(--exact-success);
++  --success-foreground: var(--exact-success-text);
++  --warning: var(--exact-warning);
++  --warning-foreground: var(--exact-warning-text);
++  --warning-surface: var(--exact-warning-surface);
++  --update: var(--exact-accent-solid);
++  --update-foreground: var(--exact-accent-text);
++  --sidebar: var(--exact-n-75);
++  --sidebar-foreground: var(--exact-n-900);
++  --sidebar-muted-foreground: var(--exact-n-600);
++  --sidebar-control-surface: var(--exact-fill-accent);
++  --sidebar-row-hover: var(--exact-wash-hover);
++  --sidebar-row-active: var(--exact-wash-active);
++  --sidebar-row-selected: var(--exact-n-0);
++  --sidebar-border: transparent;
++  --sidebar-stage-fade: var(--sidebar);
++  --code-background: var(--exact-code);
++  --code-foreground: var(--exact-n-900);
++  --terminal-background: var(--exact-n-25);
++  --terminal-foreground: var(--exact-n-900);
++  --app-scrollbar-thumb: var(--exact-scroll-thumb);
++  --app-scrollbar-thumb-hover: var(--exact-scroll-thumb-hover);
++  /* No paper grain: the canvas is a flat, exact surface. */
++  --surface-grain: none;
++}
++
++:root.dark {
++  color-scheme: dark;
++}
++
++/* index.css pins the sidebar to its own zinc palette in both appearances; point it back at
++   the ramp at the same specificity. */
++[data-app-sidebar]:not(.dark *),
++.dark [data-app-sidebar] {
++  --background: var(--exact-n-25);
++  --foreground: var(--exact-n-900);
++  --card: var(--exact-n-0);
++  --card-foreground: var(--exact-n-900);
++  --accent: var(--exact-fill-accent);
++  --accent-foreground: var(--exact-n-900);
++  --muted: var(--exact-fill-muted);
++  --muted-foreground: var(--exact-n-600);
++  --secondary-label: var(--exact-n-600);
++  --border: var(--exact-hairline);
++  --input: var(--exact-input-edge);
++  --sidebar: var(--exact-n-75);
++  --sidebar-foreground: var(--exact-n-900);
++  --sidebar-muted-foreground: var(--exact-n-600);
++  --sidebar-control-surface: var(--exact-fill-accent);
++  --sidebar-row-hover: var(--exact-wash-hover);
++  --sidebar-row-active: var(--exact-wash-active);
++  --sidebar-row-selected: var(--exact-n-0);
++  --sidebar-border: transparent;
++  --sidebar-stage-fade: var(--sidebar);
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 2. Typography
++ * ------------------------------------------------------------------------------------------ */
++
++html {
++  -webkit-font-smoothing: antialiased;
++  -moz-osx-font-smoothing: grayscale;
++  text-rendering: optimizeLegibility;
++}
++
++body {
++  /* Single-storey a and the open 4/6/9 read calmer at UI sizes. */
++  font-feature-settings: "cv11" 1, "ss01" 1;
++  font-optical-sizing: auto;
++  letter-spacing: -0.003em;
++}
++
++:is(h1, h2, h3, [data-slot$="-title"]) {
++  text-wrap: balance;
++}
++
++/* Changing values hold their width. */
++:is(time, [data-slot="kbd"], [data-slot="menu-shortcut"], [data-slot="command-shortcut"]),
++[data-sidebar="menu-button"] :is(time, [class*="tabular"]),
++[data-chat-composer-footer] {
++  font-variant-numeric: tabular-nums;
++}
++
++[data-slot="kbd"] {
++  font-feature-settings: "cv11" 1, "ss01" 1, "case" 1;
++}
++
++/* Long-form reading: a 1.6 line-height, a capped measure and no lone last words. */
++.chat-markdown {
++  line-height: 1.6;
++}
++
++.chat-markdown :is(p, li) {
++  text-wrap: pretty;
++}
++
++.chat-markdown :is(h1, h2, h3, h4) {
++  line-height: 1.25;
++  letter-spacing: -0.012em;
++  font-weight: 600;
++}
++
++.chat-markdown :is(h1, h2) {
++  letter-spacing: -0.018em;
++}
++
++.chat-markdown :not(pre) > code {
++  border-radius: 5px;
++  padding-inline: 0.3em;
++  font-size: 0.88em;
++}
++
++.chat-markdown a {
++  text-decoration-thickness: from-font;
++  text-underline-position: from-font;
++  text-underline-offset: 0.18em;
++}
++
++/* Section labels: small, uppercase, tracked out by 0.05em. */
++:is([data-slot="menu-label"], [data-slot="command-group-label"], [data-slot="select-group-label"],
++    [data-slot="autocomplete-group-label"]) {
++  font-size: 0.6875rem;
++  font-weight: 550;
++  letter-spacing: 0.05em;
++  text-transform: uppercase;
++  color: var(--muted-foreground);
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 3. Icons: 1.5px strokes beside 400–500 text, one SVG recolored per state.
++ * ------------------------------------------------------------------------------------------ */
++
++@layer base {
++  :where(svg.lucide[stroke-width="2"]) {
++    stroke-width: 1.5;
++  }
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 4. The shell: chrome, sidebar and an inset canvas
++ *
++ * The sidebar sits directly on the chrome with no dividing line. The workspace is one
++ * raised canvas, 8px in from the window, carried by a shadow ring instead of a border.
++ * ------------------------------------------------------------------------------------------ */
++
++html,
++body {
++  background-color: var(--app-chrome-background);
++}
++
++[data-slot="sidebar-inner"] {
++  background-color: var(--sidebar);
++}
++
++[data-app-sidebar] [data-slot="sidebar-container"] {
++  border-color: transparent !important;
++}
++
++@media (min-width: 768px) {
++  [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"] {
++    margin-block: var(--exact-gutter);
++    margin-inline-end: var(--exact-gutter);
++    border: 1px solid transparent;
++    border-radius: var(--exact-canvas-radius);
++    background-color: var(--background);
++    box-shadow: var(--exact-shadow-sm);
++    overflow: clip;
++    min-height: 0;
++    height: calc(100dvh - var(--exact-gutter) * 2);
++  }
++
++  /* With the sidebar away, the canvas keeps an even gutter on its leading edge too. */
++  [data-slot="sidebar"][data-state="collapsed"] ~ [data-slot="sidebar-inset"],
++  [data-slot="sidebar-wrapper"]:not(:has(> [data-slot="sidebar"])) > [data-slot="sidebar-inset"] {
++    margin-inline-start: var(--exact-gutter);
++  }
++
++  /* The canvas starts 8px down, so a 36px header puts its centre line at 26px: the same
++     line as the window controls, the sidebar toggle and the wordmark beside them. */
++  [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"] {
++    --workspace-topbar-height: 36px;
++  }
++
++  /* Window-fixed controls inside the canvas start at its top edge and sit inside its
++     trailing edge, not the window's. Windows' titlebar overlay keeps its own geometry. */
++  :root:not(.wco) [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"] {
++    --workspace-controls-top: var(--exact-gutter);
++    --workspace-controls-right: calc(env(safe-area-inset-right) + 0.5rem + var(--exact-gutter));
++  }
++}
++
++/* The header belongs to the canvas: same surface, no rule underneath. */
++[data-chat-header] {
++  background-color: transparent !important;
++  border-color: transparent !important;
++}
++
++[data-chat-header] [data-slot="separator"] {
++  opacity: 0.6;
++}
++
++[data-slot="workspace-breadcrumb-text"] {
++  font-weight: 500;
++  letter-spacing: -0.006em;
++}
++
++/* Sidebar rows: hover is a 4.5% wash; the selected row lifts onto its own raised chip. */
++[data-sidebar="menu-button"] {
++  border-radius: 8px;
++}
++
++[data-sidebar="menu-button"][data-active="true"] {
++  background-color: var(--sidebar-row-selected);
++  box-shadow: var(--exact-shadow-xs);
++}
++
++[data-slot="sidebar-group-label"],
++[data-app-sidebar] [data-slot="collapsible-trigger"] {
++  letter-spacing: 0.01em;
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 5. Controls
++ * ------------------------------------------------------------------------------------------ */
++
++[data-slot="button"] {
++  transition-property: scale, box-shadow, background-color, color, opacity;
++  transition-duration: var(--exact-dur-small);
++  transition-timing-function: var(--exact-ease-out);
++  -webkit-tap-highlight-color: transparent;
++}
++
++/* Press: 0.96 over 150ms. Disabled controls and menu triggers stay put. */
++[data-slot="button"]:not(:disabled):not([aria-disabled="true"]):not([aria-haspopup]):active,
++:is([data-slot="toggle"], [data-slot="switch"]):not(:disabled):active {
++  scale: 0.96;
++}
++
++/* Inputs keep a real border (3:1 against the canvas) and lift one step on focus. */
++:is([data-slot="input-control"], [data-slot="textarea-control"], [data-slot="input-group"],
++    [data-slot="select-trigger"], [data-slot="number-field-group"]) {
++  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out),
++    border-color var(--exact-dur-small) var(--exact-ease-out);
++}
++
++[data-slot="kbd"] {
++  border-radius: 5px;
++  box-shadow: inset 0 -1px 0 oklch(var(--exact-shadow-color) / 0.08);
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 6. Surfaces: popovers, menus, dialogs and sheets
++ *
++ * Glass stays under the Glass opacity setting, but its 1px edge goes: a ring and layered
++ * drops lift the surface instead, with a transparent border kept underneath so
++ * forced-colors mode still draws an edge.
++ * ------------------------------------------------------------------------------------------ */
++
++.dropdown-glass {
++  border-color: transparent !important;
++  box-shadow: var(--exact-shadow-lg) !important;
++}
++
++.dialog-glass {
++  border-color: transparent !important;
++  box-shadow: var(--exact-shadow-xl) !important;
++}
++
++:is([data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"],
++    [data-slot="autocomplete-popup"], [data-slot="popover-popup"], [data-slot="preview-card-popup"]) {
++  border-radius: var(--exact-popup-radius) !important;
++}
++
++:is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="select-popup"],
++    [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"])::before {
++  border-radius: calc(var(--exact-popup-radius) - 1px) !important;
++}
++
++:is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"],
++    [data-slot="menu-sub-trigger"], [data-slot="select-item"], [data-slot="combobox-item"],
++    [data-slot="command-item"]) {
++  border-radius: var(--exact-item-radius);
++}
++
++[data-slot="dialog-popup"],
++[data-slot="alert-dialog-popup"] {
++  border-radius: var(--exact-dialog-radius);
++}
++
++[data-slot="tooltip-popup"] {
++  border-radius: 7px;
++  box-shadow: var(--exact-shadow-md);
++}
++
++[data-slot="preview-card-popup"],
++[data-slot="toast-popup"] {
++  border-color: transparent;
++  box-shadow: var(--exact-shadow-lg);
++}
++
++/* Overlays keep their scroll to themselves. */
++:is([data-slot$="-popup"], [data-slot="sheet-popup"], [data-slot="command-list"],
++    [data-slot="dialog-panel"]),
++:is([data-slot$="-popup"]) > div {
++  overscroll-behavior: contain;
++}
++
++/* The backdrop dims; it does not blur the work behind it. */
++.dialog-backdrop {
++  background: oklch(var(--exact-shadow-color) / 0.24) !important;
++  -webkit-backdrop-filter: none !important;
++  backdrop-filter: none !important;
++}
++
++.dark .dialog-backdrop {
++  background: oklch(0 0 0 / 0.5) !important;
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 7. The conversation
++ * ------------------------------------------------------------------------------------------ */
++
++/* The composer floats: a raised card with a ring, no outline stroke. 20px outside; its
++   12px controls sit 8px in. */
++[data-slot="composer-shell"] {
++  --chat-composer-outline: transparent;
++  --chat-composer-contrast-outline: transparent;
++  --chat-composer-highlight: transparent;
++  --chat-composer-glass-surface: var(--card);
++}
++
++[data-slot="composer-host"],
++[data-chat-composer-main-surface="true"] {
++  border-radius: var(--exact-composer-radius) !important;
++}
++
++[data-slot="composer-host"] {
++  box-shadow: var(--exact-shadow-md) !important;
++  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out);
++}
++
++/* The send button is the one filled action in the view: accent fill, ink glyph, an edge
++   that holds 3:1 against the card. */
++[data-chat-composer-surface] button[type="submit"]:not(:disabled),
++[data-chat-composer-actions] button[aria-label][class*="bg-message-action"]:not(:disabled) {
++  box-shadow: inset 0 0 0 1px var(--exact-accent-edge), 0 1px 2px oklch(0.4 0.1 50 / 0.2);
++}
++
++/* User turns: a quiet tinted card, flush right. */
++[data-message-role="user"] .bg-message {
++  border-radius: 18px;
++  box-shadow: inset 0 0 0 1px oklch(var(--exact-shadow-color) / 0.04);
++}
++
++.dark [data-message-role="user"] .bg-message {
++  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.05);
++}
++
++/* Code blocks and tables are structure, so they keep a hairline border. */
++:is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock {
++  border-radius: 12px;
++  border-color: var(--border);
++  background-color: var(--code-background);
++}
++
++.chat-markdown table {
++  font-variant-numeric: tabular-nums;
++}
++
++.chat-markdown th {
++  font-weight: 550;
++  color: var(--muted-foreground);
++  font-size: 0.8125rem;
++}
++
++/* Content images get a 1px outline inset by 1px in pure black or white at 10%. */
++.chat-markdown img,
++[data-message-role] img:not([data-slot="project-monogram"] img) {
++  outline: 1px solid oklch(0 0 0 / 0.1);
++  outline-offset: -1px;
++}
++
++.dark .chat-markdown img,
++.dark [data-message-role] img {
++  outline-color: oklch(1 0 0 / 0.1);
++}
++
++/* The draft headline: display cut, tight tracking, one weight step up. */
++.group\/draft-hero > h1 {
++  font-weight: 520;
++  letter-spacing: -0.022em;
++  line-height: 1.1;
++}
++
++/* Empty states read lighter: muted copy under one balanced title. */
++[data-slot="empty-title"] {
++  font-weight: 560;
++  letter-spacing: -0.012em;
++}
++
++[data-slot="empty-media"] {
++  box-shadow: var(--exact-shadow-sm);
++  border-color: transparent;
++}
++
++/* ------------------------------------------------------------------------------------------
++ * 8. Motion
++ *
++ * Frequency decides. Menus and the command palette open instantly (they open dozens of
++ * times a day) and only fade out. Popovers and select lists enter from 0.96 at their
++ * trigger over 250ms. Tooltips 150ms from 0.97. Dialogs 350ms from 0.98 and leave to 0.99.
++ * Every exit runs 150ms or less.
++ * ------------------------------------------------------------------------------------------ */
++
++[data-slot="menu-popup"],
++[data-slot="command-dialog-popup"] {
++  transform-origin: var(--transform-origin, center);
++  transition-property: opacity, scale;
++  transition-duration: var(--exact-dur-exit);
++  transition-timing-function: var(--exact-ease-out);
++}
++
++:is([data-slot="menu-popup"], [data-slot="command-dialog-popup"])[data-starting-style] {
++  transition-duration: 0ms;
++}
++
++:is([data-slot="menu-popup"], [data-slot="command-dialog-popup"])[data-ending-style] {
++  opacity: 0;
++  scale: 0.98;
++}
++
++:is([data-slot="popover-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"],
++    [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"]) {
++  transform-origin: var(--transform-origin, center);
++  transition-property: width, height, scale, opacity;
++  transition-duration: var(--exact-dur-menu);
++  transition-timing-function: var(--exact-ease-out);
++}
++
++:is([data-slot="popover-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"],
++    [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"])[data-starting-style] {
++  opacity: 0;
++  scale: 0.96;
++}
++
++:is([data-slot="popover-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"],
++    [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"])[data-ending-style] {
++  opacity: 0;
++  scale: 0.98;
++  transition-duration: var(--exact-dur-exit);
++}
++
++[data-slot="tooltip-popup"] {
++  transform-origin: var(--transform-origin, center);
++  transition-property: scale, opacity;
++  transition-duration: var(--exact-dur-small);
++  transition-timing-function: var(--exact-ease-out);
++}
++
++[data-slot="tooltip-popup"][data-starting-style] {
++  opacity: 0;
++  scale: 0.97;
++}
++
++[data-slot="tooltip-popup"][data-ending-style] {
++  opacity: 0;
++  scale: 0.99;
++  transition-duration: 100ms;
++}
++
++[data-slot="tooltip-popup"][data-instant] {
++  transition-duration: 0ms;
++}
++
++:is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"]) {
++  transition-property: scale, opacity, translate;
++  transition-duration: var(--exact-dur-panel);
++  transition-timing-function: var(--exact-ease-out);
++}
++
++:is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"])[data-starting-style] {
++  opacity: 0;
++  scale: 0.98;
++}
++
++:is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"])[data-ending-style] {
++  opacity: 0;
++  scale: 0.99;
++  transition-duration: var(--exact-dur-exit);
++}
++
++:is(.dialog-backdrop, [data-slot="dialog-backdrop"], [data-slot="sheet-backdrop"]) {
++  transition-property: opacity;
++  transition-duration: var(--exact-dur-panel);
++  transition-timing-function: var(--exact-ease-out);
++}
++
++:is(.dialog-backdrop, [data-slot="dialog-backdrop"], [data-slot="sheet-backdrop"])[data-ending-style] {
++  transition-duration: var(--exact-dur-exit);
++}
++
++/* Sheets have weight, so they settle on the spring stand-in. */
++[data-slot="sheet-popup"] {
++  transition-duration: var(--exact-dur-drawer);
++  transition-timing-function: var(--exact-ease-spring);
++}
++
++[data-slot="sheet-popup"][data-ending-style] {
++  transition-duration: 250ms;
++}
++
++/* First load: the empty state's title, description and actions arrive 100ms apart, each
++   from 12px below with 4px of blur. One-shot, so keyframes. */
++@media (prefers-reduced-motion: no-preference) {
++  @keyframes exact-enter {
++    from {
++      opacity: 0;
++      translate: 0 12px;
++      filter: blur(4px);
++    }
++  }
++
++  :is([data-slot="empty-media"], [data-slot="empty-title"], [data-slot="empty-description"],
++      [data-slot="empty-content"]) {
++    animation: exact-enter 300ms var(--exact-ease-out) both;
++  }
++
++  [data-slot="empty-media"] {
++    animation-delay: 0ms;
++  }
++
++  [data-slot="empty-title"] {
++    animation-delay: 100ms;
++  }
++
++  [data-slot="empty-description"] {
++    animation-delay: 200ms;
++  }
++
++  [data-slot="empty-content"] {
++    animation-delay: 300ms;
++  }
++
++  .group\/draft-hero > h1 {
++    animation: exact-enter 300ms var(--exact-ease-out) both;
++  }
++}
++
++/* Reduced motion: no travel, no blur, no scale on enter or exit; an opacity cross-fade
++   stays so nothing pops. The press scale stays too, since it is feedback, not travel. */
++@media (prefers-reduced-motion: reduce) {
++  :is([data-slot$="-popup"], [data-slot="sheet-popup"])[data-starting-style],
++  :is([data-slot$="-popup"], [data-slot="sheet-popup"])[data-ending-style] {
++    scale: 1 !important;
++    translate: 0 !important;
++  }
++}
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index c447d6c9c375e580bf7ede30654c818bcb62ed39..9a523e3ba97f90965211a9508f125baa12249540 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -1,8 +1,9 @@
+ import React from "react";
+ import ReactDOM from "react-dom/client";
+ 
+-import "@fontsource-variable/inter";
++import "@fontsource-variable/inter/opsz.css";
+ import "./index.css";
++import "./exact.css";
+ 
+ import { trackKeyboardLayout } from "./keyboardLayout";
+ import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+diff --git a/packages/client-runtime/src/threadRowLayout.ts b/packages/client-runtime/src/threadRowLayout.ts
+index 1c25382a3e9e2ca1f9f8d313f86b0f5f7f61f117..8b9ab0d5e51ee58373f5f4714bd8dfff1cc190dd 100644
+--- a/packages/client-runtime/src/threadRowLayout.ts
++++ b/packages/client-runtime/src/threadRowLayout.ts
+@@ -76,19 +76,22 @@ type DefaultStoredLayout = Readonly<Record<SidebarRowLine, ReadonlyArray<string>
+ // Stored as "id" or "id:form". Spacers may repeat; every other item appears once.
+ // The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
+ // it. Running subagents is new; it only shows while a thread runs some.
++// Exact: the title leads and everything that describes it trails on one quiet line.
+ const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
+-  top: ["projectIcon", "projectName", "spacer", "time"],
+-  middle: ["title"],
++  top: ["title"],
++  middle: [],
+   bottom: [
+-    "environment:wide",
++    "projectIcon",
++    "projectName",
+     "spacer",
+     "terminals",
+     "subagents",
+     "pullRequest",
+     "issues",
+     "agents",
++    "time",
+   ],
+-  hidden: ["branch:wide"],
++  hidden: ["environment:wide", "branch:wide"],
+ };
+ 
+ const ITEM_IDS = new Set<string>(SIDEBAR_ROW_ITEMS.map((item) => item.id));

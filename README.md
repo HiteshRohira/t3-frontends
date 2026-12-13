@@ -28,6 +28,7 @@ Quit T3 Code first, then open it again once the command finishes.
 | Name | |
 | --- | --- |
 | `quiet` | A calm, monochrome T3 Code after [Emil Kowalski's design engineering skills](https://github.com/emilkowalski/skills): one canvas, softer surfaces, eased motion. |
+| `exact` | A warm, precise T3 Code after [Jakub Krehel's interface skills](https://github.com/jakubkrehel/skills): an inset canvas on a tinted chrome, shadows instead of borders, an amber accent and tuned type. |
 
 ## Requirements
 
@@ -64,7 +65,7 @@ It checks out that release next to your T3 Code clone (`../t3code`, or pass `--t
    git add -N . && git diff --full-index --binary HEAD > ../t3-frontends/frontends/<name>/<name>.patch
    ```
 
-3. Add `frontends/<name>/frontend.json` with a `title`, `description`, `author` and `added` date. For a marketplace image, add a 16:10 screenshot as `site/previews/<name>.png` and set `"preview": "previews/<name>.png"`. Keep personal threads and project names out of it.
+3. Add `frontends/<name>/frontend.json` with a `title`, `description`, `author` and `added` date. For a marketplace image, capture a standardized 16:10 screenshot against the isolated dummy state with `npm run preview -- <name>` (which saves `site/previews/<name>.png`) and set `"preview": "previews/<name>.png"`. See `AGENTS.md` for the fixed preview format and dummy-state workflow.
 4. Build it and try it before publishing:
 
    ```sh

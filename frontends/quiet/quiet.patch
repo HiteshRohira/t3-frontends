@@ -12,7 +12,7 @@ index 50a664fea336e2844bbda8ca9b2330edd9c0ce75..842e7f9ca2a6ea261c4a40e1780762c4
  // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
  export const DEFAULT_CODE_FONT_STACK =
 diff --git a/apps/web/src/components/chat/ComposerPrimaryActions.tsx b/apps/web/src/components/chat/ComposerPrimaryActions.tsx
-index 880d8d3f9f5e49d0adf8278e7a2f1dfe831ff925..d7a89652a43a211db71bb6c0def89be2cb556c97 100644
+index fe9f81e67c42ea83a275640bbd4e078b800c3fb3..4117e64fe85719002458084edb9b41bb848cfde8 100644
 --- a/apps/web/src/components/chat/ComposerPrimaryActions.tsx
 +++ b/apps/web/src/components/chat/ComposerPrimaryActions.tsx
 @@ -15,13 +15,11 @@ import {
@@ -29,7 +29,7 @@ index 880d8d3f9f5e49d0adf8278e7a2f1dfe831ff925..d7a89652a43a211db71bb6c0def89be2
  import { Button } from "../ui/button";
  import { Spinner } from "../ui/spinner";
  import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-@@ -223,7 +221,7 @@ function StopGenerationButton({
+@@ -166,7 +164,7 @@ function StopGenerationButton({
          <button
            type="button"
            className={cn(
@@ -38,7 +38,7 @@ index 880d8d3f9f5e49d0adf8278e7a2f1dfe831ff925..d7a89652a43a211db71bb6c0def89be2
              insidePendingAction ? "size-8 sm:size-7" : "size-8 sm:h-8 sm:w-8",
            )}
            onPointerDown={preserveComposerFocusOnPointerDown ? preventPointerFocus : undefined}
-@@ -339,7 +337,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+@@ -286,7 +284,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
    const pointerFocusProps = preserveComposerFocusOnPointerDown
      ? { onPointerDown: preventPointerFocus }
      : undefined;
@@ -46,7 +46,7 @@ index 880d8d3f9f5e49d0adf8278e7a2f1dfe831ff925..d7a89652a43a211db71bb6c0def89be2
    const shortcutModifiers = useShortcutModifierState();
    const isQueuing =
      !isEditingQueuedMessage &&
-@@ -353,7 +350,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+@@ -300,7 +297,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
      }) === "queue";
    const alternateAction = alternateComposerDispatchAction(followUpBehavior);
    const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
@@ -54,48 +54,31 @@ index 880d8d3f9f5e49d0adf8278e7a2f1dfe831ff925..d7a89652a43a211db71bb6c0def89be2
  
    const renderStopGenerationButton = (insidePendingAction: boolean) => (
      <StopGenerationButton
-@@ -505,11 +501,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
-         : submitLabel);
- 
-   const isBusyOrHeld = isSendBusy || isSendHeld;
--  const sendButtonArt = stageBackdropVariant ? (
--    <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
--      <StageBackdropButtonArt variant={stageBackdropVariant} />
--    </span>
--  ) : null;
-   // Inside the filled pill the pill carries the fill, so Send is only its glyph and hover.
-   const sendSharesPill = Boolean(speechAction);
-   const sendButton = (
-@@ -519,10 +510,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
-         sendSharesPill
-           ? "relative flex h-9 w-9 items-center justify-center rounded-full text-current outline-none transition-colors duration-150 enabled:cursor-pointer enabled:hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 sm:h-8 sm:w-8 [&_svg]:pointer-events-none"
-           : cn(
--              "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
--              stageBackdropVariant
--                ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
--                : "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
-+              "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-[scale,box-shadow,background-color,filter] duration-150 ease-out enabled:cursor-pointer enabled:inset-shadow-control-highlight active:inset-shadow-control-pressed active:scale-[0.97] active:shadow-none disabled:pointer-events-none disabled:shadow-none sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
-+              "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
-             )
-       }
+@@ -455,10 +451,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+     <button
+       type={showResume ? "button" : "submit"}
+       className={cn(
+-        "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
+-        stageBackdropVariant
+-          ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
+-          : "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
++        "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-[scale,box-shadow,background-color,filter] duration-150 ease-out enabled:cursor-pointer enabled:inset-shadow-control-highlight active:inset-shadow-control-pressed active:scale-[0.97] active:shadow-none disabled:pointer-events-none disabled:shadow-none sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
++        "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
+       )}
        {...pointerFocusProps}
-@@ -543,7 +532,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
+       onClick={(event) => {
+@@ -478,11 +472,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
        aria-label={submitStatus ?? submitLabel}
        aria-busy={isBusyOrHeld || undefined}
      >
--      {sendSharesPill ? null : sendButtonArt}
+-      {stageBackdropVariant ? (
+-        <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+-          <StageBackdropButtonArt variant={stageBackdropVariant} />
+-        </span>
+-      ) : null}
        {isBusyOrHeld ? (
          <Spinner size="sm" aria-hidden="true" />
        ) : showResume ? (
-@@ -573,7 +561,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
-       key="submit"
-       speechAction={speechAction}
-       notice={speechNotice}
--      fill={{ art: sendButtonArt }}
-+      fill={{ art: null }}
-     >
-       <Tooltip>
-         <TooltipTrigger render={<span className="inline-flex" />}>{sendButton}</TooltipTrigger>
 diff --git a/apps/web/src/components/chat/ComposerSurface.tsx b/apps/web/src/components/chat/ComposerSurface.tsx
 index 6a07e240b95561a6688bec54b6f2e0f00a0efe14..1a517e9c2af40f510a7163a443c662c76f4affe4 100644
 --- a/apps/web/src/components/chat/ComposerSurface.tsx
@@ -132,10 +115,10 @@ index 4b71e41cbf47b18b9ff3f6a1027193ffd90b12f1..15a6e7259fe18506c30f58ffb1c99864
              {gt`What should we build?`}
            </span>
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-index 6ecd7a3ed4b72ea56671fb853f39303b05a15697..49f737c4eca2bd51d9c1f749dafa93835e1206db 100644
+index 7d0beb78f8979a052f1f879af906dbb98a9d2f27..3e06ee7b55dba66a83558874be1f94ad8ec641c0 100644
 --- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-@@ -120,7 +120,7 @@ export function ThreadDetailsCard({
+@@ -122,7 +122,7 @@ export function ThreadDetailsCard({
    const card = (
      <div
        className={cn(
@@ -145,10 +128,10 @@ index 6ecd7a3ed4b72ea56671fb853f39303b05a15697..49f737c4eca2bd51d9c1f749dafa9383
            "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
        )}
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-index 1eb2d914d8d78dc17339f275a2f0fbf281d4d5be..e56572e964014170e838c92a34c385d776dfb33e 100644
+index 271e84671c9a300975af65a7fb211d2d9f26c31d..e0c1ac8c18581e4fdb64207ef82e3f1962cfcbad 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-@@ -1084,7 +1084,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message"
+@@ -1088,7 +1088,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message"
            BUBBLE_CHIP_CLASS_NAME,
            userMessage.attribution === "guest"
              ? guestBubbleClassName(false)
@@ -158,10 +141,10 @@ index 1eb2d914d8d78dc17339f275a2f0fbf281d4d5be..e56572e964014170e838c92a34c385d7
            folded && expanded && "w-full",
          )}
 diff --git a/apps/web/src/components/issue/IssueCommentComposer.tsx b/apps/web/src/components/issue/IssueCommentComposer.tsx
-index f6ac5138a47fe67a320fbb726042a0e2ba4e4b03..6ac2b27afeafb789fc54004264dde2d96360c5f9 100644
+index b6bfb7e5bbd85cfd91245d7f4bea5e388478f496..0c84752226ea181afd68c44f236be620993d7117 100644
 --- a/apps/web/src/components/issue/IssueCommentComposer.tsx
 +++ b/apps/web/src/components/issue/IssueCommentComposer.tsx
-@@ -174,7 +174,7 @@ export function IssueCommentComposer({
+@@ -180,7 +180,7 @@ export function IssueCommentComposer({
                <TextFieldSpeechControls speech={speech} disabled={locked} />
                <button
                  type="submit"
@@ -255,7 +238,7 @@ index f2eeae928e995987680b7f8fe7c266a8b3b01a0f..8ea7d71232ed12d30b3b82a65efd55e5
  const DIALOG_POPUP_CLASS = `dialog-glass ${DIALOG_POPUP_BASE_CLASS} rounded-2xl border`;
  const DIALOG_MEDIA_POPUP_CLASS = `${DIALOG_POPUP_BASE_CLASS} max-h-[92vh] w-auto max-w-[92vw] overflow-visible rounded-none border border-transparent bg-transparent p-0 shadow-none`;
 diff --git a/apps/web/src/components/ui/menu.tsx b/apps/web/src/components/ui/menu.tsx
-index d1206bd80168a3facb5848c6b5c40ea9d02c5fd4..036d7c30316a8c63bd072e78d155686a5b94961b 100644
+index 91fedfe6781ba7ed19cf1fe2a9d40a8a0e7621ae..0694fba4a2d455d2557ecd62fca843c6384d751f 100644
 --- a/apps/web/src/components/ui/menu.tsx
 +++ b/apps/web/src/components/ui/menu.tsx
 @@ -8,6 +8,7 @@ import { renderClosingPositioner } from "./closing-positioner";
@@ -297,7 +280,7 @@ index 0000000000000000000000000000000000000000..e21ca1e6003bbeb4cb975bdfa7c69380
 +export const POPUP_MOTION_CLASS_NAME =
 +  "transition-[scale,opacity] duration-150 ease-out data-starting-style:scale-97 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100";
 diff --git a/apps/web/src/components/ui/select.tsx b/apps/web/src/components/ui/select.tsx
-index a1cd4d7905e7ced1699876d1878c0c8272644e5b..bcda8ade7ae315b94eafb0072ff162cd92b95342 100644
+index 53b5fbc86cf270c50f52a0cec0666bfa225e1882..e2a23ae3c3868d7f6a137a6e26e9f5ebf0c5fb0a 100644
 --- a/apps/web/src/components/ui/select.tsx
 +++ b/apps/web/src/components/ui/select.tsx
 @@ -7,6 +7,7 @@ import type * as React from "react";
@@ -343,7 +326,7 @@ index ee7a1d693ef2298789158a316eab06506c91ec3d..00e054c3d4b51075b3545abd92a7bbe0
                "row-start-2 border-t data-ending-style:translate-y-8 data-starting-style:translate-y-8",
              side === "top" &&
 diff --git a/apps/web/src/components/ui/tooltip.tsx b/apps/web/src/components/ui/tooltip.tsx
-index b96cd67e7036356559a0ae558edc07df739d0d6a..32ffb4034321ceca022768541d102b03bd533c8f 100644
+index e518f71636bd1bb53c9e8c9a886358da549bf7f7..aa11d3bc3228bfe9bc583d5b44e10da29a972c78 100644
 --- a/apps/web/src/components/ui/tooltip.tsx
 +++ b/apps/web/src/components/ui/tooltip.tsx
 @@ -180,7 +180,7 @@ function TooltipPopup({
@@ -356,7 +339,7 @@ index b96cd67e7036356559a0ae558edc07df739d0d6a..32ffb4034321ceca022768541d102b03
                ? "dropdown-glass shadow-xl shadow-black/25 before:hidden"
                : "border bg-popover not-dark:bg-clip-padding shadow-md/5",
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d198ec072 100644
+index 718164bcafb262454d067f47d7d6b461c5f38489..4d134d26f866dc3feecbfaaf200fd4df19a63bab 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -184,7 +184,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
@@ -394,7 +377,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
    /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
    --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
    /* Dark-mode shade where an attached surface meets the composer: 10px of
-@@ -546,7 +550,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -550,7 +554,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    border: 1px solid
      color-mix(
        in srgb,
@@ -403,7 +386,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
        var(--foreground) var(--appearance-contrast-border-boost)
      );
  
-@@ -1202,6 +1206,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1206,6 +1210,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    background-size: var(--surface-grain-size);
  }
  
@@ -421,7 +404,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
  /* Suppress all transitions during theme changes */
  .no-transitions,
  .no-transitions *,
-@@ -1213,8 +1228,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1217,8 +1232,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
  
  :root {
    color-scheme: light;
@@ -434,7 +417,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
    --app-chrome-background: var(--background);
    --toolbar-background: var(--app-chrome-background);
    --toolbar-foreground: var(--foreground);
-@@ -1223,35 +1240,37 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1227,35 +1244,37 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    --toolbar-control-foreground: var(--foreground);
    --toolbar-control-hover: var(--accent);
    --surface-raised: color-mix(in srgb, var(--card) 20%, transparent);
@@ -487,7 +470,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
    --ring: var(--primary);
    --destructive-foreground: var(--error-foreground);
    --info: var(--color-blue-500);
-@@ -1272,16 +1291,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1276,16 +1295,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    --update-foreground: var(--primary);
    /* Keep every sidebar primitive on the same light surface hierarchy, including
       portaled mobile sheets and settings navigation outside the app sidebar. */
@@ -511,7 +494,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
    --code-foreground: var(--foreground);
    --terminal-background: var(--background);
    --terminal-foreground: var(--foreground);
-@@ -1293,28 +1312,30 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1297,28 +1316,30 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      /* The canvas is true black, matching the sidebar. Raised surfaces keep the tone they had
         over neutral-950, so cards, popovers, and the composer still lift. Borders and hover
         states provide separation without milky gray fills. */
@@ -560,7 +543,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
      --info-foreground: var(--color-blue-400);
      --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
      --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
-@@ -1323,63 +1344,66 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -1327,63 +1348,66 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      --warning-foreground: var(--color-amber-400);
      --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
      --update-foreground: var(--color-blue-400);
@@ -668,7 +651,7 @@ index 470d9ed66fee5e4a90eaaf026de240b73cc3a72e..f3b315f0996200b8272641dc92cbf55d
    }
  }
  
-@@ -2017,6 +2041,32 @@ code {
+@@ -2021,6 +2045,32 @@ code {
  
  /* Chat markdown rendering */
  
