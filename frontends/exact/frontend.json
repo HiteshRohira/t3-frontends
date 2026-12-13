@@ -3,6 +3,12 @@
   "description": "A warm, precise T3 Code after Jakub Krehel's interface skills: an inset canvas on a tinted chrome, shadows instead of borders, an amber accent and tuned type.",
   "author": "HiteshRohira",
   "credits": "Design principles from https://github.com/jakubkrehel/skills",
-  "preview": "previews/exact.png",
+  "preview": "previews/exact/thread-dark.webp",
+  "previews": [
+    { "src": "previews/exact/thread-dark.webp", "label": "Thread · Dark", "theme": "dark" },
+    { "src": "previews/exact/thread-light.webp", "label": "Thread · Light", "theme": "light" },
+    { "src": "previews/exact/draft-dark.webp", "label": "New thread · Dark", "theme": "dark" },
+    { "src": "previews/exact/palette-light.webp", "label": "Command palette · Light", "theme": "light" }
+  ],
   "added": "2026-12-12"
 }

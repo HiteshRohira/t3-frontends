@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Creates an isolated dummy T3 Code state (no personal chats or repos) and captures
-// standardized 16:10 marketplace preview screenshots for one or more frontends.
+// standardized 16:10 marketplace preview screenshots (dark + light, multiple views)
+// for one or more frontends.
 //
 // Usage:
 //   npm run preview -- exact quiet
@@ -17,8 +18,14 @@ import { parseArgs } from "node:util";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 2 };
-const DEFAULT_THEME = "dark";
 const PROXIED_PREFIXES = ["/api", "/oauth", "/.well-known", "/ws", "/mcp"];
+
+export const PREVIEW_SHOTS = [
+  { id: "thread-dark", label: "Thread", theme: "dark", view: "thread" },
+  { id: "thread-light", label: "Thread", theme: "light", view: "thread" },
+  { id: "draft-dark", label: "New thread", theme: "dark", view: "draft" },
+  { id: "palette-light", label: "Command palette", theme: "light", view: "palette" },
+];
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -107,7 +114,13 @@ const DEMO_THREADS = [
   },
 ];
 
-const HELP = `Create an isolated dummy T3 Code state and capture 16:10 marketplace previews.
+const HELP = `Create an isolated dummy T3 Code state and capture standardized 16:10 previews.
+
+Each frontend gets 4 shots saved under site/previews/<name>/:
+  thread-dark.webp    Completed thread view (dark)
+  thread-light.webp   Completed thread view (light)
+  draft-dark.webp     New thread / draft view (dark)
+  palette-light.webp  Command palette overlay (light)
 
 Usage:
   npm run preview -- <name...> [options]
@@ -119,8 +132,7 @@ Options:
   --t3code <path>       T3 Code checkout with dependencies installed (default: ../t3code)
   --version <v>         Build version folder under out/ to read archives from (default: newest)
   --dist <dir>          Serve an unpacked build directory (e.g. apps/web/dist) instead of out/
-  --out <file>          Output PNG path (single frontend only; default: site/previews/<name>.png)
-  --theme <dark|light>  Fixed appearance for capture (default: ${DEFAULT_THEME})
+  --out-dir <dir>       Output folder (single frontend only; default: site/previews/<name>)
   --browser <path>      Chromium-based browser binary (auto-detected if omitted)
   --state-dir <dir>     Keep the seeded dummy state in this folder instead of a temp dir
   -h, --help            Show this help`;
@@ -411,19 +423,115 @@ function createCdpClient(wsUrl) {
 async function waitForCondition(cdp, expression, timeoutMs = 25_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const result = await cdp.send("Runtime.evaluate", {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
-    if (result?.result?.value) return result.result.value;
+    try {
+      const result = await cdp.send("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      if (result?.result?.value) return result.result.value;
+    } catch (error) {
+      const message = String(error?.message ?? error);
+      if (!message.includes("navigated") && !message.includes("Execution context was destroyed")) {
+        throw error;
+      }
+    }
     await sleep(250);
   }
   return false;
 }
 
-async function captureWithBrowser({ browserPath, uiOrigin, pairingToken, heroThreadTitle, theme, outputPath, profileDir }) {
+async function applyTheme(cdp, theme) {
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-color-scheme", value: theme },
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ],
+  });
+  await cdp.send("Runtime.evaluate", {
+    expression: `(() => {
+      localStorage.setItem("t3code:theme", ${JSON.stringify(theme)});
+      localStorage.setItem("t3code:theme-appearance-mode", ${JSON.stringify(theme)});
+      localStorage.setItem("t3code:theme-follow-system", "false");
+    })()`,
+  });
+  await cdp.send("Page.reload", { ignoreCache: false });
+  await sleep(600);
+  await waitForCondition(
+    cdp,
+    `(() => {
+      const isDark = document.documentElement.classList.contains("dark");
+      const themeMatches = ${JSON.stringify(theme)} === "dark" ? isDark : !isDark;
+      const text = document.body?.innerText || "";
+      return themeMatches && text.includes("lumen") && document.fonts.status === "loaded";
+    })()`,
+    25_000,
+  );
+}
+
+async function openSidebarRow(cdp, label) {
+  const clicked = await waitForCondition(
+    cdp,
+    `(() => {
+      const targets = [...document.querySelectorAll("button, a, [role='button'], [role='listitem']")];
+      const row = targets.find((el) => (el.textContent || "").includes(${JSON.stringify(label)}));
+      if (row) { row.click(); return true; }
+      return false;
+    })()`,
+    15_000,
+  );
+  if (!clicked) {
+    throw new Error(`Could not find sidebar row "${label}".`);
+  }
+}
+
+async function openCommandPalette(cdp) {
+  // Press Meta+K / Ctrl+K via CDP so the real global shortcut opens the command palette.
+  const modifier = process.platform === "darwin" ? 4 : 2;
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "rawKeyDown",
+    key: "k",
+    code: "KeyK",
+    windowsVirtualKeyCode: 75,
+    nativeVirtualKeyCode: 75,
+    modifiers: modifier,
+  });
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key: "k",
+    code: "KeyK",
+    windowsVirtualKeyCode: 75,
+    nativeVirtualKeyCode: 75,
+    modifiers: modifier,
+  });
+  const opened = await waitForCondition(
+    cdp,
+    `(() => Boolean(document.querySelector("[role='dialog'], [cmdk-root], [data-slot='command']")))()`,
+    5_000,
+  );
+  if (opened) return;
+
+  // Fallback: click the sidebar search trigger if the shortcut didn't fire.
+  await cdp.send("Runtime.evaluate", {
+    expression: `(() => {
+      const el = [...document.querySelectorAll("button, input")].find((node) => {
+        const text = (node.textContent || node.getAttribute("placeholder") || node.getAttribute("aria-label") || "").trim();
+        return /^Search/i.test(text);
+      });
+      if (el) el.click();
+    })()`,
+  });
+  await waitForCondition(
+    cdp,
+    `(() => Boolean(document.querySelector("[role='dialog'], [cmdk-root], [data-slot='command']")))()`,
+    5_000,
+  );
+}
+
+async function captureFrontendShots({ browserPath, uiOrigin, pairingToken, heroThreadTitle, outputDir, profileDir }) {
   fs.mkdirSync(profileDir, { recursive: true });
+  fs.mkdirSync(outputDir, { recursive: true });
+
   const browser = spawn(
     browserPath,
     [
@@ -469,6 +577,7 @@ async function captureWithBrowser({ browserPath, uiOrigin, pairingToken, heroThr
     }
 
     const cdp = await createCdpClient(pageTarget.webSocketDebuggerUrl);
+    const written = [];
     try {
       await cdp.send("Page.enable");
       await cdp.send("Runtime.enable");
@@ -480,7 +589,7 @@ async function captureWithBrowser({ browserPath, uiOrigin, pairingToken, heroThr
       });
       await cdp.send("Emulation.setEmulatedMedia", {
         features: [
-          { name: "prefers-color-scheme", value: theme },
+          { name: "prefers-color-scheme", value: "dark" },
           { name: "prefers-reduced-motion", value: "reduce" },
         ],
       });
@@ -504,40 +613,16 @@ async function captureWithBrowser({ browserPath, uiOrigin, pairingToken, heroThr
         throw new Error(`App did not finish pairing in time: ${snapshot?.result?.value}`);
       }
 
-      // Pin theme explicitly so first-run defaults never drift across platforms.
-      await cdp.send("Runtime.evaluate", {
-        expression: `(() => {
-          localStorage.setItem("t3code:theme", ${JSON.stringify(theme)});
-          localStorage.setItem("t3code:theme-appearance-mode", ${JSON.stringify(theme)});
-          localStorage.setItem("t3code:theme-follow-system", "false");
-        })()`,
-      });
-
-      // Open the hero thread from the sidebar so we don't depend on internal route formats.
-      const clicked = await waitForCondition(
-        cdp,
-        `(() => {
-          const targets = [...document.querySelectorAll("button, a, [role='button'], [role='listitem']")];
-          const row = targets.find((el) => (el.textContent || "").includes(${JSON.stringify(heroThreadTitle)}));
-          if (row) { row.click(); return true; }
-          return false;
-        })()`,
-        15_000,
-      );
-      if (!clicked) {
-        throw new Error(`Could not find hero thread "${heroThreadTitle}" in the sidebar.`);
-      }
-
+      // Ensure the showcase hero thread is opened and completed once before capturing shots.
+      await openSidebarRow(cdp, heroThreadTitle);
       await waitForCondition(
         cdp,
         `(() => {
           const text = document.body?.innerText || "";
-          return text.includes("clamp") && !text.includes("Page not found") && document.fonts.status === "loaded";
+          return text.includes("clamp") && !text.includes("Page not found");
         })()`,
-        25_000,
+        20_000,
       );
-
-      // If the showcase replay paused at its write-approval prompt, approve it so the completed turn renders.
       const approved = await cdp.send("Runtime.evaluate", {
         expression: `(() => {
           const buttons = [...document.querySelectorAll("button")];
@@ -555,19 +640,64 @@ async function captureWithBrowser({ browserPath, uiOrigin, pairingToken, heroThr
         );
       }
 
-      // Let fonts, layout, and any final paint settle cleanly.
-      await cdp.send("Runtime.evaluate", {
-        expression: "document.fonts.ready.then(() => true)",
-        awaitPromise: true,
-      });
-      await sleep(700);
+      let currentTheme = null;
+      for (const shot of PREVIEW_SHOTS) {
+        if (shot.theme !== currentTheme) {
+          await applyTheme(cdp, shot.theme);
+          currentTheme = shot.theme;
+        }
 
-      const { data } = await cdp.send("Page.captureScreenshot", {
-        format: "png",
-        fromSurface: true,
-      });
-      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-      fs.writeFileSync(outputPath, Buffer.from(data, "base64"));
+        if (shot.view === "thread") {
+          await openSidebarRow(cdp, heroThreadTitle);
+          await waitForCondition(
+            cdp,
+            `(() => (document.body?.innerText || "").includes("12 passed"))()`,
+            15_000,
+          );
+        } else if (shot.view === "draft") {
+          await openSidebarRow(cdp, "New thread");
+          await waitForCondition(
+            cdp,
+            `(() => !(document.body?.innerText || "").includes("12 passed"))()`,
+            10_000,
+          );
+        } else if (shot.view === "palette") {
+          await openSidebarRow(cdp, heroThreadTitle);
+          await waitForCondition(
+            cdp,
+            `(() => (document.body?.innerText || "").includes("12 passed"))()`,
+            15_000,
+          );
+          await sleep(250);
+          await openCommandPalette(cdp);
+        }
+
+        await cdp.send("Runtime.evaluate", {
+          expression: "document.fonts.ready.then(() => true)",
+          awaitPromise: true,
+        });
+        await sleep(600);
+
+        const outFile = path.join(outputDir, `${shot.id}.webp`);
+        const { data } = await cdp.send("Page.captureScreenshot", {
+          format: "webp",
+          quality: 92,
+          fromSurface: true,
+        });
+        fs.writeFileSync(outFile, Buffer.from(data, "base64"));
+        written.push(outFile);
+
+        if (shot.view === "palette") {
+          await cdp.send("Input.dispatchKeyEvent", {
+            type: "rawKeyDown",
+            key: "Escape",
+            code: "Escape",
+            windowsVirtualKeyCode: 27,
+          });
+          await sleep(150);
+        }
+      }
+      return written;
     } finally {
       cdp.close();
     }
@@ -581,7 +711,6 @@ async function waitForDevReplayReady(t3codeRoot, homeDir, workspaceDir, serverEn
   let lastError = null;
   while (Date.now() < deadline) {
     try {
-      // Wait until the devReplay ACP agent probe finishes advertising its scenario models.
       const out = runServerCli(
         t3codeRoot,
         [
@@ -691,11 +820,9 @@ async function seedDummyState({ t3codeRoot, stateDir, uiOrigin, serverPort }) {
     );
     const id = out.split(/\r?\n/).filter(Boolean).at(-1)?.trim();
     if (thread.hero) heroThreadId = id;
-    // Brief pause so sidebar timestamps have deterministic ordering.
     await sleep(300);
   }
 
-  // Give the replay turns a moment to finish streaming their initial frames.
   await sleep(3500);
 
   return {
@@ -721,8 +848,7 @@ async function main() {
       t3code: { type: "string", default: process.env.T3CODE_REPO ?? path.join(repoRoot, "..", "t3code") },
       version: { type: "string" },
       dist: { type: "string" },
-      out: { type: "string" },
-      theme: { type: "string", default: DEFAULT_THEME },
+      "out-dir": { type: "string" },
       browser: { type: "string" },
       "state-dir": { type: "string" },
       help: { type: "boolean", short: "h", default: false },
@@ -739,9 +865,6 @@ async function main() {
   if (!fs.existsSync(path.join(t3codeRoot, "apps", "server", "src", "bin.ts"))) {
     throw new Error(`No T3 Code checkout found at ${t3codeRoot}. Pass --t3code <path> or set T3CODE_REPO.`);
   }
-  if (values.theme !== "dark" && values.theme !== "light") {
-    throw new Error(`--theme must be "dark" or "light", got "${values.theme}".`);
-  }
 
   const frontends = seedOnly
     ? positionals.slice(1)
@@ -753,8 +876,8 @@ async function main() {
           .sort()
       : positionals;
 
-  if (!seedOnly && frontends.length > 1 && values.out) {
-    throw new Error("--out can only be used when capturing a single frontend.");
+  if (!seedOnly && frontends.length > 1 && values["out-dir"]) {
+    throw new Error("--out-dir can only be used when capturing a single frontend.");
   }
 
   const browserPath = seedOnly ? null : findBrowser(values.browser);
@@ -787,7 +910,6 @@ async function main() {
       const token = seeded.issuePairingToken();
       console.log(`\nDummy T3 Code state is ready (zero personal data).`);
       console.log(`  Open:   ${uiOrigin}/pair#token=${encodeURIComponent(token)}`);
-      console.log(`  Hero:   ${uiOrigin}/${encodeURIComponent(seeded.heroThreadId)}`);
       console.log(`  Home:   ${seeded.homeDir}`);
       console.log(`\nPress Ctrl-C to stop and clean up.`);
       await new Promise((resolve) => {
@@ -797,27 +919,28 @@ async function main() {
       return;
     }
 
+    const heroThread = DEMO_THREADS.find((t) => t.hero) ?? DEMO_THREADS.at(-1);
     for (const name of frontends) {
       const distDir = resolveFrontendDist(name, values, extractRoot);
       proxy.setDistDir(distDir);
       const token = seeded.issuePairingToken();
-      const outputPath = values.out
-        ? path.resolve(values.out)
-        : path.join(repoRoot, "site", "previews", `${name}.png`);
+      const outputDir = values["out-dir"]
+        ? path.resolve(values["out-dir"])
+        : path.join(repoRoot, "site", "previews", name);
 
-      console.log(`Capturing ${name} (${VIEWPORT.width}x${VIEWPORT.height} @${VIEWPORT.deviceScaleFactor}x, ${values.theme})…`);
-      const heroThread = DEMO_THREADS.find((t) => t.hero) ?? DEMO_THREADS.at(-1);
-      await captureWithBrowser({
+      console.log(`Capturing ${name} (${PREVIEW_SHOTS.length} views, ${VIEWPORT.width}x${VIEWPORT.height} @${VIEWPORT.deviceScaleFactor}x)…`);
+      const files = await captureFrontendShots({
         browserPath,
         uiOrigin,
         pairingToken: token,
         heroThreadTitle: heroThread.title,
-        theme: values.theme,
-        outputPath,
+        outputDir,
         profileDir: path.join(stateDir, `profile-${name}`),
       });
-      const kb = Math.round(fs.statSync(outputPath).size / 1024);
-      console.log(`  ✓ ${path.relative(repoRoot, outputPath)} (${kb} KB)`);
+      for (const file of files) {
+        const kb = Math.round(fs.statSync(file).size / 1024);
+        console.log(`  ✓ ${path.relative(repoRoot, file)} (${kb} KB)`);
+      }
     }
   } finally {
     if (seeded?.server) seeded.server.kill("SIGTERM");

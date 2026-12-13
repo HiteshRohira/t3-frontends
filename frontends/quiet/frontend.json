@@ -3,6 +3,12 @@
   "description": "A calm, monochrome T3 Code after Emil Kowalski's design engineering skills: one canvas, softer surfaces, eased motion.",
   "author": "HiteshRohira",
   "credits": "Design principles from https://github.com/emilkowalski/skills",
-  "preview": "previews/quiet.png",
+  "preview": "previews/quiet/thread-dark.webp",
+  "previews": [
+    { "src": "previews/quiet/thread-dark.webp", "label": "Thread · Dark", "theme": "dark" },
+    { "src": "previews/quiet/thread-light.webp", "label": "Thread · Light", "theme": "light" },
+    { "src": "previews/quiet/draft-dark.webp", "label": "New thread · Dark", "theme": "dark" },
+    { "src": "previews/quiet/palette-light.webp", "label": "Command palette · Light", "theme": "light" }
+  ],
   "added": "2026-12-11"
 }

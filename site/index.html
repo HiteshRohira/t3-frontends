@@ -20,6 +20,9 @@
         --line: #ebebeb;
         --accent: #171717;
         --accent-fg: #fafafa;
+        --pill-bg: rgb(255 255 255 / 84%);
+        --pill-fg: #171717;
+        --pill-border: rgb(0 0 0 / 10%);
         --shadow: 0 1px 1px rgb(0 0 0 / 3%), 0 4px 8px -2px rgb(0 0 0 / 4%), 0 16px 32px -12px rgb(0 0 0 / 10%);
         --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -36,6 +39,9 @@
           --line: rgb(255 255 255 / 7%);
           --accent: #ededed;
           --accent-fg: #111111;
+          --pill-bg: rgb(18 18 18 / 78%);
+          --pill-fg: #ededed;
+          --pill-border: rgb(255 255 255 / 14%);
           --shadow: 0 2px 6px rgb(0 0 0 / 40%), 0 20px 40px -16px rgb(0 0 0 / 80%);
         }
       }
@@ -45,7 +51,7 @@
       a { color: inherit; }
       header h1 { font-size: 2rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
       header h1 span { color: var(--muted); }
-      header p { color: var(--muted); max-width: 560px; line-height: 1.6; margin: 12px 0 0; }
+      header p { color: var(--muted); max-width: 580px; line-height: 1.6; margin: 12px 0 0; }
       .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 48px 0 20px; }
       .sorts { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface); }
       .sorts button {
@@ -68,39 +74,175 @@
         background-position: right 15px center, right 10px center; background-size: 5px 5px; background-repeat: no-repeat;
       }
       select option { background: var(--card); color: var(--fg); }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+      @media (max-width: 440px) { .grid { grid-template-columns: 1fr; } }
       .card {
         display: flex; flex-direction: column; border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
         overflow: hidden;
       }
       .grid.entering .card { animation: enter 320ms var(--ease-out) both; }
       @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
-      .preview { aspect-ratio: 16 / 10; background: var(--surface); display: grid; place-items: center; color: var(--faint); font-size: 0.8125rem; }
+
+      .preview {
+        position: relative; aspect-ratio: 16 / 10; background: var(--surface);
+        display: grid; place-items: center; color: var(--faint); font-size: 0.8125rem; overflow: hidden;
+      }
+      .preview-trigger {
+        position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent;
+        cursor: zoom-in; display: block;
+      }
       .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .preview-nav {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--pill-border);
+        background: var(--pill-bg); color: var(--pill-fg); backdrop-filter: blur(8px);
+        display: grid; place-items: center; cursor: pointer; opacity: 0;
+        transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+        font: inherit; font-size: 0.9375rem; line-height: 1; padding: 0;
+      }
+      .preview-nav.prev { left: 10px; }
+      .preview-nav.next { right: 10px; }
+      .preview:hover .preview-nav, .preview:focus-within .preview-nav { opacity: 1; }
+      .preview-nav:active { transform: translateY(-50%) scale(0.94); }
+      .preview-bar {
+        position: absolute; left: 10px; right: 10px; bottom: 10px;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        pointer-events: none;
+      }
+      .preview-caption {
+        padding: 3px 9px; border-radius: 999px; border: 1px solid var(--pill-border);
+        background: var(--pill-bg); color: var(--pill-fg); backdrop-filter: blur(8px);
+        font-size: 0.6875rem; font-weight: 500; line-height: 1.4;
+      }
+      .preview-dots {
+        display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
+        border-radius: 999px; border: 1px solid var(--pill-border);
+        background: var(--pill-bg); backdrop-filter: blur(8px); pointer-events: auto;
+      }
+      .preview-dots button {
+        width: 6px; height: 6px; padding: 0; border: 0; border-radius: 999px;
+        background: var(--faint); opacity: 0.55; cursor: pointer;
+        transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+      }
+      .preview-dots button[aria-current="true"] { background: var(--pill-fg); opacity: 1; transform: scale(1.2); }
+
       .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
       .title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
       .title h2 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
       .author { color: var(--muted); font-size: 0.8125rem; }
       .description { color: var(--muted); font-size: 0.9375rem; line-height: 1.6; margin: 0; flex: 1; }
-      .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .meta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+        font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums;
+      }
       .meta .ok { color: var(--fg); }
       .meta .stale { color: var(--faint); }
-      .install {
-        display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 8px 8px 12px; border-radius: 10px;
-        background: var(--surface); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.75rem;
+      .patch-link {
+        margin-left: auto; color: var(--muted); text-decoration: none;
+        border-bottom: 1px solid var(--line); transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out);
       }
-      .install code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
-      .install button {
-        font: inherit; font-family: inherit; border: 0; border-radius: 7px; padding: 4px 10px; cursor: pointer;
+      .patch-link:hover { color: var(--fg); border-color: var(--muted); }
+
+      .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+      .agent-row { display: flex; gap: 8px; }
+      .btn-primary {
+        flex: 1; font: inherit; font-size: 0.8125rem; font-weight: 500;
+        border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer;
         background: var(--accent); color: var(--accent-fg);
-        transition: transform 160ms var(--ease-out);
+        transition: opacity 150ms var(--ease-out), transform 160ms var(--ease-out);
       }
+      .btn-primary:hover { opacity: 0.92; }
+      .btn-primary:active { transform: scale(0.985); }
+      .install {
+        display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 11px; border-radius: 10px;
+        background: var(--surface); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.72rem;
+        color: var(--muted);
+      }
+      .install code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+      .install button {
+        font: inherit; font-family: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 3px 9px;
+        cursor: pointer; background: var(--card); color: var(--fg);
+        transition: transform 160ms var(--ease-out), border-color 140ms var(--ease-out);
+      }
+      .install button:hover { border-color: var(--faint); }
       .install button:active { transform: scale(0.97); }
       .empty { color: var(--muted); padding: 48px 0; text-align: center; }
-      footer { margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; line-height: 1.7; }
-      footer h3 { color: var(--fg); font-size: 0.875rem; font-weight: 600; margin: 0 0 6px; }
-      footer ol { padding-left: 18px; margin: 0 0 20px; }
-      footer code { font-size: 0.75rem; }
+
+      footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; line-height: 1.7; }
+      .install-guide {
+        border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+        overflow: hidden; margin-bottom: 18px;
+      }
+      .install-guide summary {
+        list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        padding: 12px 14px 12px 16px;
+        color: var(--fg); font-size: 0.875rem; font-weight: 500; user-select: none;
+      }
+      .install-guide summary::-webkit-details-marker { display: none; }
+      .install-guide summary::before {
+        content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted);
+        border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg);
+        transition: transform 160ms var(--ease-out); margin-right: 2px;
+      }
+      .install-guide[open] summary::before { transform: rotate(45deg); }
+      .install-guide summary span { color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+      .btn-subtle {
+        font: inherit; font-size: 0.75rem; font-weight: 500;
+        border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+        background: var(--surface); color: var(--fg); cursor: pointer; white-space: nowrap;
+        transition: border-color 140ms var(--ease-out), transform 160ms var(--ease-out);
+      }
+      .btn-subtle:hover { border-color: var(--faint); }
+      .btn-subtle:active { transform: scale(0.97); }
+      .install-guide-body {
+        padding: 0 16px 16px; border-top: 1px solid var(--line);
+      }
+      .install-guide-body ol { padding-left: 18px; margin: 14px 0 14px; }
+      .install-guide-body p { margin: 10px 0 0; }
+      .install-guide-body code { font-size: 0.75rem; }
+      .disclaimer { margin: 0; color: var(--muted); }
+
+      dialog.lightbox {
+        padding: 0; border: 0; background: transparent; color: var(--fg);
+        max-width: min(1240px, calc(100vw - 32px)); width: 100%; overflow: visible;
+      }
+      dialog.lightbox::backdrop { background: rgb(0 0 0 / 78%); backdrop-filter: blur(6px); }
+      .lightbox-frame {
+        position: relative; border-radius: 16px; overflow: hidden;
+        background: var(--card); box-shadow: 0 24px 80px rgb(0 0 0 / 60%);
+        border: 1px solid var(--line);
+      }
+      .lightbox-stage {
+        position: relative; aspect-ratio: 16 / 10; background: var(--bg);
+        display: grid; place-items: center;
+      }
+      .lightbox-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .lightbox-nav {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--pill-border);
+        background: var(--pill-bg); color: var(--pill-fg); backdrop-filter: blur(8px);
+        display: grid; place-items: center; cursor: pointer; font: inherit; font-size: 1.125rem;
+        transition: transform 160ms var(--ease-out), opacity 140ms var(--ease-out);
+      }
+      .lightbox-nav.prev { left: 14px; }
+      .lightbox-nav.next { right: 14px; }
+      .lightbox-nav:active { transform: translateY(-50%) scale(0.94); }
+      .lightbox-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 12px 16px; border-top: 1px solid var(--line); background: var(--card);
+        font-size: 0.875rem;
+      }
+      .lightbox-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+      .lightbox-title strong { font-weight: 600; }
+      .lightbox-title span { color: var(--muted); font-size: 0.8125rem; }
+      .lightbox-controls { display: flex; align-items: center; gap: 10px; }
+      .lightbox-dots { display: inline-flex; gap: 6px; align-items: center; }
+      .lightbox-dots button {
+        width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px;
+        background: var(--faint); opacity: 0.55; cursor: pointer;
+      }
+      .lightbox-dots button[aria-current="true"] { background: var(--fg); opacity: 1; transform: scale(1.2); }
+
       @media (prefers-reduced-motion: reduce) { .grid.entering .card { animation: none; } }
     </style>
   </head>
@@ -110,7 +252,7 @@
         <h1>Frontends <span>for T3 Code</span></h1>
         <p>
           Community redesigns of the T3 Code desktop app. Each one is rebuilt for every release, so it
-          matches the version you have installed. Switch back to the default any time.
+          matches the version you have installed. Switch live and restore the bundled frontend any time.
         </p>
       </header>
 
@@ -129,37 +271,99 @@
       <section class="grid entering" aria-live="polite"></section>
 
       <footer>
-        <h3>Install</h3>
-        <ol>
-          <li>Quit T3 Code. You need a stable release of the desktop app, 0.1.16 or later.</li>
-          <li>Run the command on a card. It downloads the build for your version and checks it.</li>
-          <li>Open T3 Code. To switch back, run <code>npx github:HiteshRohira/t3-frontends restore</code> or choose View → Restore Default Frontend.</li>
-        </ol>
-        <p>
-          <strong>Only install frontends you trust.</strong> A frontend runs with your desktop app's permissions: it can read your
-          conversations and run commands. Every frontend is a patch on T3 Code's source that you can read
-          <a href="https://github.com/HiteshRohira/t3-frontends">on GitHub</a>.
-        </p>
-        <p>
+        <details class="install-guide">
+          <summary>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1;">
+              <span>Install &amp; safety</span>
+              <span style="color: var(--muted); font-weight: 400;">— View → Use Custom Frontend… &amp; patch review</span>
+            </div>
+            <button type="button" class="btn-subtle" id="copy-guide-agent">Copy for agent</button>
+          </summary>
+          <div class="install-guide-body">
+            <ol>
+              <li>Use a stable release of the T3 Code desktop app, 0.1.16 or later.</li>
+              <li>Inspect the frontend's patch on GitHub (or ask your T3 Code agent to audit it first).</li>
+              <li>Run the command on a card (or let your agent run it). It downloads the build for your version, verifies its checksum, and prints the unpacked folder path.</li>
+              <li>In T3 Code, open <strong>View → Use Custom Frontend…</strong>, paste that folder path, and choose <strong>Trust and Use</strong>. No restart needed.</li>
+              <li>To switch back any time, choose <strong>View → Restore Bundled Frontend</strong>.</li>
+            </ol>
+            <p>
+              <strong>Only install frontends you trust.</strong> A frontend runs with your desktop app's permissions: it can read your
+              conversations and run commands. Every frontend is a readable patch on T3 Code's source that you can inspect
+              <a href="https://github.com/HiteshRohira/t3-frontends" target="_blank" rel="noreferrer">on GitHub</a> before approving it.
+            </p>
+          </div>
+        </details>
+        <p class="disclaimer">
           Unofficial. Not affiliated with, endorsed by, or maintained by T3 Tools, Inc. Frontends are unofficial
           modifications based on the MIT-licensed T3 Code source code.
         </p>
       </footer>
     </main>
 
+    <dialog class="lightbox" aria-label="Frontend preview">
+      <div class="lightbox-frame">
+        <div class="lightbox-stage">
+          <img alt="" />
+          <button type="button" class="lightbox-nav prev" aria-label="Previous preview">‹</button>
+          <button type="button" class="lightbox-nav next" aria-label="Next preview">›</button>
+        </div>
+        <div class="lightbox-bar">
+          <div class="lightbox-title">
+            <strong></strong>
+            <span></span>
+          </div>
+          <div class="lightbox-controls">
+            <div class="lightbox-dots"></div>
+            <button type="button" class="btn-subtle lightbox-close">Close</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
     <script type="module">
+      const REPO_URL = "https://github.com/HiteshRohira/t3-frontends";
+      const CLI_PREFIX = "npx --yes github:HiteshRohira/t3-frontends";
       const grid = document.querySelector(".grid");
       const search = document.querySelector('input[type="search"]');
       const versionSelect = document.querySelector("select");
       const sortButtons = [...document.querySelectorAll("[data-sort]")];
+      const copyGuideButton = document.getElementById("copy-guide-agent");
       const number = new Intl.NumberFormat("en", { notation: "compact" });
       const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
 
       const sorters = {
         downloads: (a, b) => b.downloads - a.downloads,
         new: (a, b) => Date.parse(b.added) - Date.parse(a.added),
         updated: (a, b) => Date.parse(b.updated) - Date.parse(a.updated),
       };
+
+      const GENERAL_AGENT_PROMPT = `Help me set up a custom frontend from ${REPO_URL} for my T3 Code desktop app (0.1.16+).
+1. Ask me which frontend I want (or list available ones with \`${CLI_PREFIX} list\`).
+2. Before trusting it, fetch and review its patch file in \`frontends/<name>/<name>.patch\` on GitHub and summarize what it changes and whether anything looks risky.
+3. Once I confirm, run \`${CLI_PREFIX} use <name>\` to download, checksum-verify, and unpack the build matching my T3 Code version.
+4. Give me the unpacked folder path so I can activate it live in T3 Code via View -> Use Custom Frontend... -> Trust and Use (do not edit desktop-settings.json while T3 Code is running).`;
+
+      function frontendAgentPrompt(frontend) {
+        const patchUrl = frontend.patchUrl ?? `${REPO_URL}/blob/main/frontends/${frontend.name}/${frontend.name}.patch`;
+        return `Help me try the "${frontend.title}" custom frontend for T3 Code from ${REPO_URL}.
+1. First, inspect its patch at ${patchUrl} and summarize what files it modifies and whether there are any security concerns before I trust it.
+2. Then run \`${CLI_PREFIX} use ${frontend.name}\` to download, verify the checksum, and unpack the build matching my installed T3 Code version.
+3. Give me the unpacked folder path so I can switch live in T3 Code via View -> Use Custom Frontend... -> Trust and Use (do not edit desktop-settings.json while T3 Code is running).`;
+      }
+
+      async function copyWithFeedback(button, text, idleLabel) {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+        setTimeout(() => (button.textContent = idleLabel), 1500);
+      }
+
+      copyGuideButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        copyWithFeedback(copyGuideButton, GENERAL_AGENT_PROMPT, "Copy for agent");
+      });
 
       function ago(iso) {
         const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
@@ -174,20 +378,174 @@
         return node;
       }
 
-      function card(frontend, catalog, index) {
-        const command = `npx github:HiteshRohira/t3-frontends use ${frontend.name}`;
-        const preview = element("div", { className: "preview" }, [
-          frontend.preview
-            ? element("img", { src: frontend.preview, alt: `${frontend.title} preview`, loading: "lazy" })
-            : "No preview yet",
-        ]);
-        const current = catalog.latestVersion && frontend.builds.includes(catalog.latestVersion);
-        const copy = element("button", { type: "button", textContent: "Copy" });
-        copy.addEventListener("click", async () => {
-          await navigator.clipboard.writeText(command);
-          copy.textContent = "Copied";
-          setTimeout(() => (copy.textContent = "Copy"), 1400);
+      // Lightbox state
+      const lightbox = document.querySelector("dialog.lightbox");
+      const lbImg = lightbox.querySelector(".lightbox-stage img");
+      const lbTitle = lightbox.querySelector(".lightbox-title strong");
+      const lbCaption = lightbox.querySelector(".lightbox-title span");
+      const lbDots = lightbox.querySelector(".lightbox-dots");
+      const lbPrev = lightbox.querySelector(".lightbox-nav.prev");
+      const lbNext = lightbox.querySelector(".lightbox-nav.next");
+      const lbClose = lightbox.querySelector(".lightbox-close");
+      let lbState = null;
+
+      function renderLightbox() {
+        if (!lbState) return;
+        const { title, slides, index } = lbState;
+        const slide = slides[index];
+        lbImg.src = slide.src;
+        lbImg.alt = `${title} — ${slide.label || "preview"}`;
+        lbTitle.textContent = title;
+        lbCaption.textContent = slide.label ? `${slide.label} (${index + 1} / ${slides.length})` : `${index + 1} / ${slides.length}`;
+        const multiple = slides.length > 1;
+        lbPrev.hidden = !multiple;
+        lbNext.hidden = !multiple;
+        lbDots.replaceChildren(
+          ...(multiple
+            ? slides.map((s, i) => {
+                const dot = element("button", {
+                  type: "button",
+                  title: s.label || `Slide ${i + 1}`,
+                  ariaLabel: s.label || `Slide ${i + 1}`,
+                });
+                if (i === index) dot.setAttribute("aria-current", "true");
+                dot.addEventListener("click", () => {
+                  lbState.index = i;
+                  renderLightbox();
+                });
+                return dot;
+              })
+            : []),
+        );
+      }
+
+      function openLightbox(title, slides, index) {
+        lbState = { title, slides, index };
+        renderLightbox();
+        lightbox.showModal();
+      }
+
+      function stepLightbox(delta) {
+        if (!lbState || lbState.slides.length < 2) return;
+        lbState.index = (lbState.index + delta + lbState.slides.length) % lbState.slides.length;
+        renderLightbox();
+      }
+
+      lbPrev.addEventListener("click", () => stepLightbox(-1));
+      lbNext.addEventListener("click", () => stepLightbox(1));
+      lbClose.addEventListener("click", () => lightbox.close());
+      lightbox.addEventListener("click", (event) => {
+        if (event.target === lightbox) lightbox.close();
+      });
+      lightbox.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          stepLightbox(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          stepLightbox(1);
+        }
+      });
+
+      function buildPreview(frontend) {
+        const slides =
+          Array.isArray(frontend.previews) && frontend.previews.length > 0
+            ? frontend.previews
+            : frontend.preview
+              ? [{ src: frontend.preview, label: "Preview", theme: null }]
+              : [];
+
+        if (slides.length === 0) {
+          return element("div", { className: "preview" }, ["No preview yet"]);
+        }
+
+        const preferredTheme = prefersDark.matches ? "dark" : "light";
+        let index = Math.max(
+          0,
+          slides.findIndex((s) => s.theme === preferredTheme),
+        );
+
+        const img = element("img", {
+          src: slides[index].src,
+          alt: `${frontend.title} — ${slides[index].label || "preview"}`,
+          loading: "lazy",
         });
+        const trigger = element(
+          "button",
+          { type: "button", className: "preview-trigger", title: "Click to expand preview" },
+          [img],
+        );
+        trigger.addEventListener("click", () => openLightbox(frontend.title, slides, index));
+
+        const caption = element("span", { className: "preview-caption", textContent: slides[index].label || "" });
+        const dots = element("div", { className: "preview-dots" });
+        const dotButtons = slides.map((s, i) => {
+          const dot = element("button", {
+            type: "button",
+            title: s.label || `Slide ${i + 1}`,
+            ariaLabel: s.label || `Slide ${i + 1}`,
+          });
+          dot.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setSlide(i);
+          });
+          return dot;
+        });
+        dots.append(...dotButtons);
+
+        function setSlide(next) {
+          index = (next + slides.length) % slides.length;
+          const slide = slides[index];
+          img.src = slide.src;
+          img.alt = `${frontend.title} — ${slide.label || "preview"}`;
+          caption.textContent = slide.label || "";
+          caption.hidden = !slide.label;
+          for (let i = 0; i < dotButtons.length; i++) {
+            if (i === index) dotButtons[i].setAttribute("aria-current", "true");
+            else dotButtons[i].removeAttribute("aria-current");
+          }
+        }
+        setSlide(index);
+
+        const container = element("div", { className: "preview" }, [trigger]);
+        if (slides.length > 1) {
+          const prev = element("button", { type: "button", className: "preview-nav prev", textContent: "‹", ariaLabel: "Previous preview" });
+          const next = element("button", { type: "button", className: "preview-nav next", textContent: "›", ariaLabel: "Next preview" });
+          prev.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setSlide(index - 1);
+          });
+          next.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setSlide(index + 1);
+          });
+          const bar = element("div", { className: "preview-bar" }, [caption, dots]);
+          container.append(prev, next, bar);
+        } else if (slides[0].label) {
+          container.append(element("div", { className: "preview-bar" }, [caption]));
+        }
+        return container;
+      }
+
+      function card(frontend, catalog, index) {
+        const command = `${CLI_PREFIX} use ${frontend.name}`;
+        const preview = buildPreview(frontend);
+        const current = catalog.latestVersion && frontend.builds.includes(catalog.latestVersion);
+        const patchUrl =
+          frontend.patchUrl ?? `${REPO_URL}/blob/main/frontends/${frontend.name}/${frontend.name}.patch`;
+
+        const copyAgent = element("button", {
+          type: "button",
+          className: "btn-primary",
+          textContent: "Copy prompt for agent",
+        });
+        copyAgent.addEventListener("click", () =>
+          copyWithFeedback(copyAgent, frontendAgentPrompt(frontend), "Copy prompt for agent"),
+        );
+
+        const copyCli = element("button", { type: "button", textContent: "Copy" });
+        copyCli.addEventListener("click", () => copyWithFeedback(copyCli, command, "Copy"));
+
         const node = element("article", { className: "card" }, [
           preview,
           element("div", { className: "body" }, [
@@ -197,14 +555,26 @@
             ]),
             element("p", { className: "description", textContent: frontend.description }),
             element("div", { className: "meta" }, [
-              element("span", { textContent: `${number.format(frontend.downloads)} downloads` }),
+              element("span", {
+                textContent: `${number.format(frontend.downloads)} ${frontend.downloads === 1 ? "download" : "downloads"}`,
+              }),
               element("span", { textContent: `Updated ${ago(frontend.updated)}` }),
               element("span", {
                 className: current ? "ok" : "stale",
                 textContent: current ? "✓ Latest T3 Code" : frontend.builds[0] ? `Up to ${frontend.builds[0]}` : "No builds yet",
               }),
+              element("a", {
+                className: "patch-link",
+                href: patchUrl,
+                target: "_blank",
+                rel: "noreferrer",
+                textContent: "View patch ↗",
+              }),
             ]),
-            element("div", { className: "install" }, [element("code", { textContent: command }), copy]),
+            element("div", { className: "actions" }, [
+              element("div", { className: "agent-row" }, [copyAgent]),
+              element("div", { className: "install" }, [element("code", { textContent: command }), copyCli]),
+            ]),
           ]),
         ]);
         node.style.animationDelay = `${Math.min(index, 8) * 40}ms`;

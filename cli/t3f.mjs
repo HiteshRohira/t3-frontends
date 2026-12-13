@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Installs a prebuilt T3 Code frontend that matches the installed desktop app,
-// then points the desktop app at it (the same setting View → Use Custom Frontend… saves).
+// Downloads and verifies a prebuilt T3 Code frontend that matches your installed desktop app,
+// then gives you the folder path for View -> Use Custom Frontend... (T3 Code's native picker).
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
@@ -13,26 +13,27 @@ const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 // The first stable desktop release that can load a custom frontend.
 const MINIMUM_VERSION = [0, 1, 16];
 
-const RUN = "npx github:HiteshRohira/t3-frontends";
+const RUN = "npx --yes github:HiteshRohira/t3-frontends";
 
-const HELP = `t3f — community frontends for the T3 Code desktop app (unofficial)
+const HELP = `t3f - community frontends for the T3 Code desktop app (unofficial)
 
 Usage: ${RUN} <command>
 
 Commands
   list            Frontends built for your installed version
-  use <name>      Download, verify and switch to a frontend
-  update          Re-install your frontend after T3 Code updates
+  use <name>      Download, verify, and unpack a frontend for View -> Use Custom Frontend...
+  update          Download the matching build after T3 Code updates
   status          Show your version and the frontend in use
-  restore         Switch back to the default frontend
+  restore         Switch back to the bundled frontend (or use View -> Restore Bundled Frontend)
 
 Options
   --version <v>       T3 Code version to target (default: the last version you started)
   --source <dir|url>  Read builds from here instead of ${DEFAULT_SOURCE}
-  --force             Write the setting even if T3 Code looks like it's running
+  --activate          Also write desktop-settings.json directly (requires T3 Code to be closed)
+  --force             With --activate or restore, write even if T3 Code looks open
 
-Quit T3 Code before use, update or restore. A custom frontend runs with your
-desktop app's permissions, so only install frontends you trust.`;
+A custom frontend runs with your desktop app's permissions. Read its patch in frontends/
+before approving it in T3 Code's Trust and Use prompt.`;
 
 class CliError extends Error {}
 
@@ -97,7 +98,7 @@ function writeSettings(settings) {
   fs.renameSync(temp, file);
 }
 
-// The desktop app rewrites its whole settings file, so a running app would undo our change.
+// The desktop app rewrites its whole settings file from memory, so a running app would undo edits.
 function desktopAppRunning() {
   const list =
     process.platform === "win32"
@@ -111,10 +112,10 @@ function desktopAppRunning() {
   });
 }
 
-function guardAppClosed(force) {
+function guardAppClosed(force, fallbackHint) {
   if (force || !desktopAppRunning()) return;
   throw new CliError(
-    "T3 Code is running. Quit it first (it would overwrite this change), or pass --force.",
+    `T3 Code is currently running, so editing its settings file directly would be overwritten. ${fallbackHint}`,
   );
 }
 
@@ -189,7 +190,7 @@ async function install(name, options) {
   }
   if (entry.status !== "ok") {
     throw new CliError(
-      `${entry.title ?? name} doesn't build against T3 Code ${version} yet (${entry.status}). Keep the default frontend for now.`,
+      `${entry.title ?? name} doesn't build against T3 Code ${version} yet (${entry.status}). Keep the bundled frontend for now.`,
     );
   }
 
@@ -247,13 +248,31 @@ function prune(name, keepVersion) {
 }
 
 async function commandUse(name, options) {
-  if (!name) throw new CliError(`Name a frontend, e.g. \`${RUN} use quiet\`.`);
-  guardAppClosed(options.force);
+  if (!name) throw new CliError(`Name a frontend, e.g. \`${RUN} use exact\`.`);
+  if (options.activate) {
+    guardAppClosed(
+      options.force,
+      "Omit --activate to download and switch live via View -> Use Custom Frontend..., or quit T3 Code first.",
+    );
+  }
   const { directory, version, entry } = await install(name, options);
-  activate(directory);
   prune(name, version);
-  console.log(`\n✓ ${entry.title ?? name} is set. Open T3 Code to use it.`);
-  console.log(`  Switch back any time with \`${RUN} restore\` or View → Restore Default Frontend.`);
+
+  if (options.activate) {
+    activate(directory);
+    console.log(`\n✓ ${entry.title ?? name} is unpacked and activated at:`);
+    console.log(`  ${directory}`);
+    console.log("\nOpen T3 Code to use it. Switch back anytime with View -> Restore Bundled Frontend.");
+    return;
+  }
+
+  console.log(`\n✓ ${entry.title ?? name} (${version}) verified and unpacked to:`);
+  console.log(`  ${directory}`);
+  console.log("\nNext, activate it in T3 Code (no restart needed):");
+  console.log("  1. Open View -> Use Custom Frontend... (or search \"Use Custom Frontend\" in the command palette).");
+  console.log(`  2. Paste: ${directory}`);
+  console.log("  3. Review the warning and choose Trust and Use.");
+  console.log("\nSwitch back anytime with View -> Restore Bundled Frontend.");
 }
 
 async function commandUpdate(options) {
@@ -276,11 +295,11 @@ async function commandList(options) {
   console.log(`Frontends for T3 Code ${version}\n`);
   for (const [name, entry] of Object.entries(index.frontends ?? {})) {
     const inUse = current?.name === name ? " (in use)" : "";
-    const state = entry.status === "ok" ? "" : `  — unavailable: ${entry.status}`;
+    const state = entry.status === "ok" ? "" : `  - unavailable: ${entry.status}`;
     console.log(`  ${name.padEnd(14)} ${entry.title ?? ""}${inUse}${state}`);
     if (entry.description) console.log(`  ${"".padEnd(14)} ${entry.description}`);
   }
-  console.log(`\nInstall one with \`${RUN} use <name>\`.`);
+  console.log(`\nDownload one with \`${RUN} use <name>\`.`);
 }
 
 function commandStatus(options) {
@@ -291,7 +310,7 @@ function commandStatus(options) {
   const current = safeCurrentFrontend();
   console.log(`T3 Code ${version}`);
   if (!current) {
-    console.log("Frontend: default");
+    console.log("Frontend: bundled");
     return;
   }
   console.log(`Frontend: ${current.name ?? current.directory}`);
@@ -301,15 +320,18 @@ function commandStatus(options) {
 }
 
 function commandRestore(options) {
-  guardAppClosed(options.force);
+  guardAppClosed(
+    options.force,
+    "Switch back directly inside T3 Code via View -> Restore Bundled Frontend.",
+  );
   const settings = readSettings();
   if (!settings.customFrontend) {
-    console.log("Already using the default frontend.");
+    console.log("Already using the bundled frontend.");
     return;
   }
   delete settings.customFrontend;
   writeSettings(settings);
-  console.log("✓ Switched back to the default frontend. Installed builds stay in", paths().frontends);
+  console.log("✓ Switched back to the bundled frontend. Downloaded builds stay in", paths().frontends);
 }
 
 async function main() {
@@ -318,6 +340,7 @@ async function main() {
     options: {
       version: { type: "string" },
       source: { type: "string", default: process.env.T3F_SOURCE },
+      activate: { type: "boolean", default: false },
       force: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -329,6 +352,7 @@ async function main() {
       return commandList(values);
     case "use":
     case "install":
+    case "get":
       return commandUse(name, values);
     case "update":
       return commandUpdate(values);

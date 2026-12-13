@@ -18,13 +18,16 @@
 
 ### Standard preview specification
 
-All marketplace previews follow one fixed format:
+All marketplace previews follow one fixed 4-shot set:
 
-- **Path:** `site/previews/<name>.png`, referenced in `frontends/<name>/frontend.json` as `"preview": "previews/<name>.png"`.
-- **Dimensions:** 16:10 aspect ratio, `1280x800` viewport at `2x` device scale (`2560x1600` PNG).
-- **Appearance:** Dark theme (`--theme dark`, the default) with reduced motion enabled so entrance animations never blur a capture.
+- **Path:** `site/previews/<name>/` containing `thread-dark.webp`, `thread-light.webp`, `draft-dark.webp`, and `palette-light.webp`, referenced in `frontends/<name>/frontend.json` via `"preview"` (fallback) and `"previews"` (array of `{ src, label, theme }`).
+- **Dimensions:** 16:10 aspect ratio, `1280x800` viewport at `2x` device scale (`2560x1600` WebP, quality 92).
+- **Appearances and views:** Both dark and light modes with reduced motion enabled so entrance animations never blur a capture:
+  1. `thread-dark.webp` — completed `showcase` thread in `lumen` (dark mode)
+  2. `thread-light.webp` — completed `showcase` thread in `lumen` (light mode)
+  3. `draft-dark.webp` — new thread / draft view (dark mode)
+  4. `palette-light.webp` — command palette overlay over the thread (light mode)
 - **Dummy state:** An isolated temporary T3 Code home with the environment renamed to `Studio Mac` (so contributor hostnames never appear), three fictional git repos (`lumen`, `atelier`, `harbor`), and four deterministic replay threads created with T3 Code's built-in `devReplay` provider (no real model calls, no personal data).
-- **Framed view:** The completed `showcase` thread in `lumen` ("Add clamp helper and unit tests") with the sidebar visible, showing the shell, sidebar rows, user prompt, code/diff/test output, markdown formatting, and composer together.
 
 ### Running the preview script
 
