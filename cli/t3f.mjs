@@ -160,7 +160,12 @@ async function loadIndex(options, version) {
 function extract(archive, destination) {
   fs.rmSync(destination, { recursive: true, force: true });
   fs.mkdirSync(destination, { recursive: true });
-  const result = spawnSync("tar", ["-xzf", archive, "-C", destination], { encoding: "utf8" });
+  // On Windows, use the system bsdtar: GNU tar from Git Bash or MSYS earlier on PATH reads "C:\..." as a remote host.
+  const systemTar = process.platform === "win32"
+    ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+    : null;
+  const tar = systemTar && fs.existsSync(systemTar) ? systemTar : "tar";
+  const result = spawnSync(tar, ["-xzf", archive, "-C", destination], { encoding: "utf8" });
   if (result.status !== 0) throw new CliError(`Couldn't unpack the build: ${result.stderr}`);
   for (const entry of walk(destination)) {
     const relative = path.relative(destination, fs.realpathSync(entry));
