@@ -48,10 +48,10 @@ index 7e908ea5122e5bc7f7f5bb5b200c9abc94ae0477..cc5083a4ee416950588e0be6f8be89d2
            : shouldRecede
 diff --git a/apps/web/src/exact.css b/apps/web/src/exact.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a144c910284
+index 0000000000000000000000000000000000000000..2e3b1c2f7e0de38521fbdee43e830d100806576f
 --- /dev/null
 +++ b/apps/web/src/exact.css
-@@ -0,0 +1,807 @@
+@@ -0,0 +1,837 @@
 +/*
 + * Exact — a T3 Code frontend after Jakub Krehel's interface skills
 + * (https://github.com/jakubkrehel/skills).
@@ -138,7 +138,7 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 +  --exact-popup-padding: 4px;
 +  --exact-item-radius: 6px;
 +  --exact-popup-radius: calc(var(--exact-item-radius) + var(--exact-popup-padding));
-+  --exact-composer-radius: 20px;
++  --exact-composer-radius: 16px;
 +  --exact-dialog-radius: 16px;
 +
 +  /* Motion. */
@@ -197,16 +197,16 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 +
 +  --exact-shadow-color: 0 0 0;
 +  --exact-ring: 0 0 0 1px oklch(1 0 0 / 0.075);
-+  --exact-highlight: inset 0 1px 0 oklch(1 0 0 / 0.045);
-+  --exact-shadow-xs: var(--exact-ring), var(--exact-highlight), 0 1px 2px oklch(0 0 0 / 0.3);
-+  --exact-shadow-sm: var(--exact-ring), var(--exact-highlight), 0 1px 2px oklch(0 0 0 / 0.3),
++  --exact-highlight: inset 0 0 0 0 transparent;
++  --exact-shadow-xs: var(--exact-ring), 0 1px 2px oklch(0 0 0 / 0.3);
++  --exact-shadow-sm: var(--exact-ring), 0 1px 2px oklch(0 0 0 / 0.3),
 +    0 2px 6px oklch(0 0 0 / 0.2);
-+  --exact-shadow-md: var(--exact-ring), var(--exact-highlight), 0 2px 4px oklch(0 0 0 / 0.3),
++  --exact-shadow-md: var(--exact-ring), 0 2px 4px oklch(0 0 0 / 0.3),
 +    0 8px 18px -4px oklch(0 0 0 / 0.35);
-+  --exact-shadow-lg: 0 0 0 1px oklch(1 0 0 / 0.09), var(--exact-highlight),
++  --exact-shadow-lg: 0 0 0 1px oklch(1 0 0 / 0.09),
 +    0 2px 4px oklch(0 0 0 / 0.3), 0 12px 24px -6px oklch(0 0 0 / 0.45),
 +    0 28px 48px -12px oklch(0 0 0 / 0.4);
-+  --exact-shadow-xl: 0 0 0 1px oklch(1 0 0 / 0.09), var(--exact-highlight),
++  --exact-shadow-xl: 0 0 0 1px oklch(1 0 0 / 0.09),
 +    0 4px 8px oklch(0 0 0 / 0.3), 0 28px 56px -12px oklch(0 0 0 / 0.6);
 +
 +  --exact-wash-hover: oklch(1 0 0 / 0.045);
@@ -413,8 +413,9 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 + * ------------------------------------------------------------------------------------------ */
 +
 +html,
-+body {
-+  background-color: var(--app-chrome-background);
++body,
++[data-slot="sidebar-wrapper"] {
++  background-color: var(--app-chrome-background) !important;
 +}
 +
 +[data-slot="sidebar-inner"] {
@@ -426,9 +427,14 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 +  border-color: transparent !important;
 +}
 +
++[data-slot="sidebar-rail"]:hover {
++  background-color: transparent !important;
++}
++
 +@media (min-width: 768px) {
 +  [data-slot="sidebar-wrapper"] > [data-slot="sidebar-inset"] {
 +    margin-block: var(--exact-gutter);
++    margin-inline-start: 4px;
 +    margin-inline-end: var(--exact-gutter);
 +    border-width: 0;
 +    border-radius: var(--exact-canvas-radius);
@@ -548,9 +554,22 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 +}
 +
 +:is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="select-popup"],
++    [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"],
++    [data-slot="tooltip-popup"], [data-slot="sheet-popup"])::before,
++[data-slot="autocomplete-positioner"] > span::before {
++  box-shadow: none !important;
++}
++
++:is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="select-popup"],
 +    [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"])::before {
 +  border-radius: var(--exact-popup-radius) !important;
-+  box-shadow: none !important;
++}
++
++[data-slot="autocomplete-positioner"] > span {
++  border-width: 0 !important;
++  border-color: transparent !important;
++  border-radius: var(--exact-popup-radius) !important;
++  box-shadow: var(--exact-shadow-lg) !important;
 +}
 +
 +/* Search inputs inside combobox and menu popups keep a quiet neutral divider on focus. */
@@ -610,13 +629,17 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 + * 7. The conversation
 + * ------------------------------------------------------------------------------------------ */
 +
-+/* The composer floats: a raised card with a ring, no outline stroke. 20px outside; its
-+   12px controls sit 8px in. */
++/* The composer floats: a raised card with a ring, no outline stroke. 16px matches
++   T3 Code's rounded-2xl geometry so attached banners tuck cleanly behind the card. */
 +[data-slot="composer-shell"] {
 +  --chat-composer-outline: transparent;
 +  --chat-composer-contrast-outline: transparent;
 +  --chat-composer-highlight: transparent;
 +  --chat-composer-glass-surface: var(--card);
++}
++
++[data-composer-banner-surface]:not([data-variant="warning"]):not([data-variant="error"]) {
++  --chat-composer-attached-outline: var(--border);
 +}
 +
 +[data-slot="composer-shell"]::before,
@@ -631,14 +654,21 @@ index 0000000000000000000000000000000000000000..7419e53c559320d5dcf17df0d5b29a14
 +  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out);
 +}
 +
-+/* When a status or approval banner attaches above the composer, move elevation onto the
-+   main composer surface so the outer host doesn't draw a ghost box around the banner. */
++/* When a status or approval banner attaches above the composer, clear elevation and
++   backdrop from the outer shell/host and elevate the opaque main composer card instead. */
++[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"])::before,
++[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) > [data-slot="composer-host"]::before,
++[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) > [data-slot="composer-host"]::after {
++  display: none !important;
++}
++
 +[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) > [data-slot="composer-host"] {
 +  border-radius: 0 !important;
 +  box-shadow: none !important;
 +}
 +
 +[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"]) [data-chat-composer-main-surface="true"] {
++  background-color: var(--card) !important;
 +  box-shadow: var(--exact-shadow-md) !important;
 +  transition: box-shadow var(--exact-dur-small) var(--exact-ease-out);
 +}
